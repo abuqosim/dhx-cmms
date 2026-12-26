@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <!-- DHX_PATCH_BUILD: v3.0.5-sync-delete-wo-fix-2026-12-26 -->
+  <!-- DHX_PATCH_BUILD: v3.0.5-pm-hoist-fix-2026-12-26 -->
 <title>DHX Kediri CMMS v3.0 (v3.0.5) — Real-Time Supabase Multi-Device Sync</title>
   <style>
     :root {
@@ -896,6 +896,15 @@
       { user: "elektrikal", pass: "dhx123", name: "Tim Elektrikal", role: "Elektrikal", isAdmin: false }
     ];
     const NON_ADMIN_ALLOWED_TABS = ["dashboard", "assets", "pm", "wo", "k3"];
+const PM_DEFAULT_ITEMS = {
+      "HVAC": "1. Bersihkan filter udara & coil evaporator/kondensor\n2. Cek tekanan refrigerant & arus listrik kompresor\n3. Cek saluran drainase kondensat & bunyi fan",
+      "Electrical": "1. Inspeksi visual & thermography panel/terminasi\n2. Kencangkan baut busbar & cek indikator meter\n3. Cek grounding, MCB/MCCB & fungsi proteksi",
+      "Plumbing": "1. Cek kebocoran pipa, valve & mechanical seal pompa\n2. Cek tekanan gauge, ampere motor & bunyi bearing\n3. Uji fungsi otomatis float switch / pressure switch",
+      "Fire Fighting": "1. Cek tekanan pressure gauge hydrant & sprinkler\n2. Test running pompa jockey / electric / diesel\n3. Cek kondisi fisik APAR, selang & nozzle",
+      "Elevator/Escalator": "1. Cek kebersihan rail, door track & sensor keselamatan\n2. Cek kehalusan gerak, suara motor & rem\n3. Uji tombol emergency, intercom & ARD",
+      "ELV/CCTV": "1. Cek tampilan & status rekaman seluruh kamera\n2. Cek kapasitas harddisk NVR/DVR & suhu rack\n3. Bersihkan lensa kamera & cek koneksi kabel"
+    };
+
     const SAMPLE_DATA = {
       assets: [
         { id: "a1", code: "HVAC-CH-01", name: "Water Chiller #1", category: "HVAC", location: "Ruang Chiller B1", brand: "Daikin / EWAD", status: "Aktif", nextPm: "2027-01-10" },
@@ -1625,15 +1634,6 @@
     }
 
     // --- PREVENTIVE MAINTENANCE (PM) ---
-    const PM_DEFAULT_ITEMS = {
-      "HVAC": "1. Bersihkan filter udara & coil evaporator/kondensor\n2. Cek tekanan refrigerant & arus listrik kompresor\n3. Cek saluran drainase kondensat & bunyi fan",
-      "Electrical": "1. Inspeksi visual & thermography panel/terminasi\n2. Kencangkan baut busbar & cek indikator meter\n3. Cek grounding, MCB/MCCB & fungsi proteksi",
-      "Plumbing": "1. Cek kebocoran pipa, valve & mechanical seal pompa\n2. Cek tekanan gauge, ampere motor & bunyi bearing\n3. Uji fungsi otomatis float switch / pressure switch",
-      "Fire Fighting": "1. Cek tekanan pressure gauge hydrant & sprinkler\n2. Test running pompa jockey / electric / diesel\n3. Cek kondisi fisik APAR, selang & nozzle",
-      "Elevator/Escalator": "1. Cek kebersihan rail, door track & sensor keselamatan\n2. Cek kehalusan gerak, suara motor & rem\n3. Uji tombol emergency, intercom & ARD",
-      "ELV/CCTV": "1. Cek tampilan & status rekaman seluruh kamera\n2. Cek kapasitas harddisk NVR/DVR & suhu rack\n3. Bersihkan lensa kamera & cek koneksi kabel"
-    };
-
     function addPeriod(dateStr, freq) {
       if (!dateStr) return "";
       const parts = dateStr.split("-").map(Number);
