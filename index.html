@@ -332,7 +332,7 @@
     </div>
     <div class="toolbar-group">
       <span class="user-pill" id="activeUserPill">User: -</span>
-      <button class="sync-pill" id="headerSyncPill" onclick="switchTab('settings')" title="Atur URL Google Apps Script">
+      <button class="sync-pill" id="headerSyncPill" onclick="switchTab('settings')" title="Atur URL Supabase & Google Apps Script">
         <span class="sync-dot" id="syncDot"></span>
         <span id="syncText">Cloud: Menghubungkan...</span>
       </button>
@@ -402,6 +402,7 @@
         <div class="toolbar-group">
           <span id="assetCountLabel" style="font-size:12px; color:var(--muted); font-weight:600;"></span>
           <button class="btn-sm btn-danger" id="btnDeleteSelected" style="display:none" onclick="deleteSelectedAssets()">Hapus Terpilih</button>
+          <button class="btn-sm btn-danger" id="btnDeleteAllFiltered" onclick="deleteAllFilteredAssets()">Hapus Semua</button>
         </div>
       </div>
       <div class="table-wrap">
@@ -442,7 +443,8 @@
             <option value="Harian">Harian (1 Hari)</option>
             <option value="Mingguan">Mingguan (7 Hari)</option>
             <option value="Bulanan">Bulanan (1 Bulan)</option>
-            <option value="Triwulan">Triwulan (3 Bulan)</option>
+            <option value="2 Bulanan">2 Bulanan (2 Bulan)</option>
+            <option value="3 Bulanan">3 Bulanan (3 Bulan)</option>
             <option value="Semester">Semester (6 Bulan)</option>
             <option value="Tahunan">Tahunan (1 Tahun)</option>
           </select>
@@ -458,8 +460,7 @@
         <table>
           <thead>
             <tr>
-              <th>No. PM</th>
-              <th>Aset</th>
+              <th>No. PM (Kode Aset)</th>
               <th>Tanggal PM</th>
               <th>Periode</th>
               <th>PM Berikutnya (Otomatis)</th>
@@ -569,7 +570,7 @@
       </div>
     </section>
 
-    <!-- SETTINGS / SUPABASE CLOUD -->
+    <!-- SETTINGS / SUPABASE CLOUD + GAS BRIDGE -->
     <section id="tab-settings" class="section">
       <div class="card" style="max-width:780px;">
         <h2>Koneksi Cloud Supabase (Multi-Device Auto-Sync)</h2>
@@ -604,6 +605,32 @@
           <strong>Terakhir Sinkron:</strong> <span id="sbLastSync">-</span><br />
           <strong>Tabel yang Digunakan:</strong> <code>cmms_assets</code>, <code>cmms_pm_logs</code>, <code>cmms_work_orders</code>
         </div>
+
+        <hr style="border:none; border-top:1px solid var(--border); margin:18px 0;" />
+        <h3>Mirror ke Google Apps Script (Google Sheets Bridge)</h3>
+        <p style="font-size:12px; color:var(--muted); margin:4px 0 10px;">
+          Opsional: Setelah data tersimpan ke <strong>Supabase</strong>, snapshot terbaru otomatis dikirim satu arah ke Web App Google Apps Script (<code>/exec</code>) agar Google Sheets selalu memiliki salinan cadangan tanpa menimpa data Supabase.
+        </p>
+        <div class="form-grid">
+          <div>
+            <label>URL Web App Google Apps Script (/exec)</label>
+            <input type="url" id="gasBridgeUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
+          </div>
+        </div>
+        <div style="margin-top:8px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <label style="display:flex; align-items:center; gap:6px; margin:0; cursor:pointer;">
+            <input type="checkbox" id="gasBridgeEnabled" style="width:auto;" checked />
+            Aktifkan mirror otomatis ke Google Apps Script setelah simpan Supabase
+          </label>
+        </div>
+        <div class="toolbar-group" style="margin-top:10px;">
+          <button class="btn-primary btn-sm" onclick="saveGasBridgeSettings()">Simpan URL Bridge GAS</button>
+          <button class="btn-soft btn-sm" onclick="syncSupabaseSnapshotToGas('manual_test', 0)">Kirim Snapshot Sekarang ke GAS</button>
+        </div>
+        <div class="bulk-help" style="margin-top:10px;">
+          <strong>Status Bridge GAS:</strong> <span id="gasBridgeStatus">Belum diatur</span>
+        </div>
+
         <hr style="border:none; border-top:1px solid var(--border); margin:18px 0;" />
         <h3>Reset Data Sampel Lokal</h3>
         <button class="btn-sm btn-danger" onclick="resetSampleData()">Reset ke Data Sampel Awal</button>
@@ -624,12 +651,16 @@
           <div><label>Kode Aset *</label><input id="aCode" required placeholder="AC-CH-01" /></div>
           <div><label>Nama Aset *</label><input id="aName" required placeholder="Water Chiller #1" /></div>
           <div>
-            <label>Kategori *</label>
-            <select id="aCat" required>
-              <option value="HVAC">HVAC</option><option value="Electrical">Electrical</option>
-              <option value="Plumbing">Plumbing</option><option value="Fire Fighting">Fire Fighting</option>
-              <option value="Elevator/Escalator">Elevator/Escalator</option><option value="ELV/CCTV">ELV/CCTV</option>
-            </select>
+            <label>Kategori * <span style="font-weight:400; color:var(--muted);">(ketik manual atau pilih)</span></label>
+            <input id="aCat" list="aCatList" required placeholder="Ketik kategori, misal: HVAC, Garbarata, BHS..." autocomplete="off" />
+            <datalist id="aCatList">
+              <option value="HVAC"></option>
+              <option value="Electrical"></option>
+              <option value="Plumbing"></option>
+              <option value="Fire Fighting"></option>
+              <option value="Elevator/Escalator"></option>
+              <option value="ELV/CCTV"></option>
+            </datalist>
           </div>
           <div><label>Lokasi *</label><input id="aLoc" required placeholder="Ruang Chiller Lantai B1" /></div>
           <div><label>Merk / Model</label><input id="aBrand" placeholder="Daikin / VRV" /></div>
@@ -720,7 +751,8 @@
               <option value="Harian">Harian (+1 Hari)</option>
               <option value="Mingguan">Mingguan (+7 Hari)</option>
               <option value="Bulanan" selected>Bulanan (+1 Bulan)</option>
-              <option value="Triwulan">Triwulan (+3 Bulan)</option>
+              <option value="2 Bulanan">2 Bulanan (+2 Bulan)</option>
+              <option value="3 Bulanan">3 Bulanan (+3 Bulan)</option>
               <option value="Semester">Semester (+6 Bulan)</option>
               <option value="Tahunan">Tahunan (+1 Tahun)</option>
             </select>
@@ -870,8 +902,8 @@
         { id: "k1", no: "PTW-2026-001", date: "2026-12-25", loc: "Power House - Panel LVMDP", job: "Inspeksi Thermography & Kencangkan Terminasi", loto: "Terpasang (Locked Out)", checks: "Helm & Sepatu Safety, Sarung Tangan Isolasi, JSA & HIRADC Dibahas, Uji Nol Tegangan (LOTO)", spv: "Mohammad Abu Qosim", status: "Aktif" }
       ],
       pmLogs: [
-        { id: "pm1", no: "PM-2026-001", assetCode: "HVAC-CH-01", date: "2026-12-10", freq: "Bulanan", nextDate: "2027-01-10", items: "1. Bersihkan strainer & kondensor\n2. Cek delta-T air masuk/keluar\n3. Cek tekanan refrigerant & arus kompresor", tech: "Rudi S.", status: "Selesai", notes: "Tekanan dan ampere normal" },
-        { id: "pm2", no: "PM-2026-002", assetCode: "EL-GEN-01", date: "2026-12-22", freq: "Mingguan", nextDate: "2026-12-29", items: "1. Warming up tanpa beban 15 menit\n2. Cek level oli, coolant & solar\n3. Cek tegangan baterai aki & panel AMF", tech: "Budi T.", status: "Terjadwal", notes: "" }
+        { id: "pm1", no: "HVAC-CH-01", assetCode: "HVAC-CH-01", date: "2026-12-10", freq: "Bulanan", nextDate: "2027-01-10", items: "1. Bersihkan strainer & kondensor\n2. Cek delta-T air masuk/keluar\n3. Cek tekanan refrigerant & arus kompresor", tech: "Rudi S.", status: "Selesai", notes: "Tekanan dan ampere normal" },
+        { id: "pm2", no: "EL-GEN-01", assetCode: "EL-GEN-01", date: "2026-12-22", freq: "Mingguan", nextDate: "2026-12-29", items: "1. Warming up tanpa beban 15 menit\n2. Cek level oli, coolant & solar\n3. Cek tegangan baterai aki & panel AMF", tech: "Budi T.", status: "Terjadwal", notes: "" }
       ]
     };
 
@@ -1118,12 +1150,29 @@
       `).join("") : "<p style='color:var(--muted)'>Tidak ada Work Order terbuka.</p>";
     }
 
+    function syncCategoryOptions() {
+      const defaults = ["HVAC", "Electrical", "Plumbing", "Fire Fighting", "Elevator/Escalator", "ELV/CCTV"];
+      const catSet = new Set(defaults);
+      (db.assets || []).forEach(a => { if (a.category && String(a.category).trim()) catSet.add(String(a.category).trim()); });
+      const dl = document.getElementById("aCatList");
+      if (dl) {
+        dl.innerHTML = Array.from(catSet).sort().map(c => `<option value="${esc(c)}"></option>`).join("");
+      }
+      const flt = document.getElementById("assetCatFilter");
+      if (flt) {
+        const cur = flt.value;
+        flt.innerHTML = `<option value="">Semua Kategori</option>` +
+          Array.from(catSet).sort().map(c => `<option value="${esc(c)}"${c === cur ? " selected" : ""}>${esc(c)}</option>`).join("");
+      }
+    }
+
     function renderAssets() {
+      syncCategoryOptions();
       const q = document.getElementById("assetSearch").value.toLowerCase();
       const cat = document.getElementById("assetCatFilter").value;
       const st = document.getElementById("assetStatusFilter").value;
       const rows = db.assets.filter(a => {
-        const matchQ = !q || [a.code, a.name, a.location, a.brand].join(" ").toLowerCase().includes(q);
+        const matchQ = !q || [a.code, a.name, a.category, a.location, a.brand].join(" ").toLowerCase().includes(q);
         return matchQ && (!cat || a.category === cat) && (!st || a.status === st);
       });
       const sess = getCurrentSession();
@@ -1151,18 +1200,78 @@
       btn.style.display = n > 0 ? "inline-flex" : "none";
       btn.textContent = `Hapus Terpilih (${n})`;
     }
-    function deleteSelectedAssets() {
-      if (!(getCurrentSession() || {}).isAdmin) { toast('Akses ditolak: hanya Admin yang dapat menambah atau mengubah aset.'); return; }
+    async function deleteAssetsFromSupabase(ids) {
+      if (!sbCfg || !sbCfg.url || !sbCfg.key || !ids.length) return;
+      const CHUNK = 100;
+      for (let i = 0; i < ids.length; i += CHUNK) {
+        const part = ids.slice(i, i + CHUNK).map(id => `"${String(id).replace(/"/g, "")}"`).join(",");
+        await sbFetchJson(`/rest/v1/cmms_assets?id=in.(${encodeURIComponent(part)})`, {
+          method: "DELETE",
+          headers: sbHeaders({ "Prefer": "return=minimal" })
+        });
+      }
+    }
+
+    function getFilteredAssets() {
+      const q = (document.getElementById("assetSearch").value || "").toLowerCase();
+      const cat = document.getElementById("assetCatFilter").value;
+      const st = document.getElementById("assetStatusFilter").value;
+      return db.assets.filter(a => {
+        const matchQ = !q || [a.code, a.name, a.category, a.location, a.brand].join(" ").toLowerCase().includes(q);
+        return matchQ && (!cat || a.category === cat) && (!st || a.status === st);
+      });
+    }
+
+    async function deleteSelectedAssets() {
+      if (!(getCurrentSession() || {}).isAdmin) { toast('Akses ditolak: hanya Admin yang dapat menghapus aset.'); return; }
       const ids = Array.from(document.querySelectorAll(".asset-chk:checked")).map(c => c.value);
-      if (!ids.length || !confirm(`Hapus ${ids.length} aset terpilih?`)) return;
-      db.assets = db.assets.filter(a => !ids.includes(a.id));
+      if (!ids.length) { toast("Centang minimal 1 aset terlebih dahulu."); return; }
+      if (!confirm(`Hapus ${ids.length} aset yang dicentang?`)) return;
+      const idSet = new Set(ids);
+      db.assets = db.assets.filter(a => !idSet.has(a.id));
       saveDB(); renderAssets(); renderDashboard();
-      if (sbCfg.url && sbCfg.autoSync) postToGas({ action: "sync_all", assets: db.assets, pmLogs: db.pmLogs, workOrders: db.workOrders, k3Logs: db.k3Logs });
-      toast(`${ids.length} aset dihapus.`);
+      if (sbCfg && sbCfg.url && sbCfg.key && sbCfg.autoSync) {
+        try {
+          await deleteAssetsFromSupabase(ids);
+          syncSupabaseSnapshotToGas("delete_assets_selected", 600);
+          toast(`${ids.length} aset terpilih dihapus (lokal & Supabase).`);
+        } catch (err) {
+          toast(`Hapus lokal ok, gagal di Supabase: ${err.message}`);
+        }
+      } else {
+        toast(`${ids.length} aset terpilih dihapus (lokal).`);
+      }
+    }
+
+    async function deleteAllFilteredAssets() {
+      if (!(getCurrentSession() || {}).isAdmin) { toast('Akses ditolak: hanya Admin yang dapat menghapus aset.'); return; }
+      const targets = getFilteredAssets();
+      if (!targets.length) { toast("Tidak ada aset yang cocok untuk dihapus."); return; }
+      const isFiltered = targets.length !== db.assets.length;
+      const label = isFiltered ? `${targets.length} aset sesuai filter` : `SEMUA ${targets.length} aset`;
+      if (!confirm(`Hapus permanen ${label}?`)) return;
+      const typed = prompt('Ketik HAPUS untuk mengonfirmasi penghapusan massal:');
+      if (typed !== "HAPUS") { toast("Penghapusan massal dibatalkan."); return; }
+      const ids = targets.map(a => a.id);
+      const idSet = new Set(ids);
+      db.assets = db.assets.filter(a => !idSet.has(a.id));
+      saveDB(); renderAssets(); renderDashboard();
+      if (sbCfg && sbCfg.url && sbCfg.key && sbCfg.autoSync) {
+        try {
+          await deleteAssetsFromSupabase(ids);
+          syncSupabaseSnapshotToGas("delete_assets_bulk", 600);
+          toast(`${ids.length} aset dihapus massal (lokal & Supabase).`);
+        } catch (err) {
+          toast(`Hapus lokal ok, gagal di Supabase: ${err.message}`);
+        }
+      } else {
+        toast(`${ids.length} aset dihapus massal (lokal).`);
+      }
     }
 
     function openAssetModal(editObj) {
       if (!editObj && !(getCurrentSession() || {}).isAdmin) { toast('Akses ditolak: hanya Admin yang dapat menambah aset baru.'); return; }
+      syncCategoryOptions();
       document.getElementById("assetForm").reset();
       document.getElementById("assetEditId").value = editObj ? editObj.id : "";
       document.getElementById("assetModalTitle").textContent = editObj ? "Edit Aset" : "Tambah Aset Baru";
@@ -1183,7 +1292,7 @@
       if (!id && !(getCurrentSession() || {}).isAdmin) { toast('Akses ditolak: hanya Admin yang dapat menambah aset baru.'); return; }
       const obj = {
         id: id || "a" + Date.now(), code: document.getElementById("aCode").value.trim(),
-        name: document.getElementById("aName").value.trim(), category: document.getElementById("aCat").value,
+        name: document.getElementById("aName").value.trim(), category: document.getElementById("aCat").value.trim(),
         location: document.getElementById("aLoc").value.trim(), brand: document.getElementById("aBrand").value.trim(),
         status: document.getElementById("aStatus").value, nextPm: document.getElementById("aNextPm").value
       };
@@ -1195,13 +1304,22 @@
       }
       toast(id ? "Aset diperbarui." : "Aset ditambahkan.");
     }
-    function deleteAsset(id) {
-      if (!(getCurrentSession() || {}).isAdmin) { toast('Akses ditolak: hanya Admin yang dapat menambah atau mengubah aset.'); return; }
+    async function deleteAsset(id) {
+      if (!(getCurrentSession() || {}).isAdmin) { toast('Akses ditolak: hanya Admin yang dapat menghapus aset.'); return; }
       if (!confirm("Hapus aset ini?")) return;
       db.assets = db.assets.filter(a => a.id !== id);
       saveDB(); renderAssets(); renderDashboard();
-      if (sbCfg.url && sbCfg.autoSync) postToGas({ action: "sync_all", assets: db.assets, pmLogs: db.pmLogs, workOrders: db.workOrders, k3Logs: db.k3Logs });
-      toast("Aset dihapus.");
+      if (sbCfg && sbCfg.url && sbCfg.key && sbCfg.autoSync) {
+        try {
+          await deleteAssetsFromSupabase([id]);
+          syncSupabaseSnapshotToGas("delete_asset", 600);
+          toast("Aset dihapus (lokal & Supabase).");
+        } catch (err) {
+          toast("Hapus lokal ok, gagal di Supabase: " + err.message);
+        }
+      } else {
+        toast("Aset dihapus.");
+      }
     }
 
     // --- BULK ASSET IMPORT ---
@@ -1390,12 +1508,12 @@
             await postToGas({ action: "bulk_assets", assets: chunk });
             sent += chunk.length;
             if (rowsToInsert.length > CHUNK_SIZE) {
-              toast(`Mengirim ke Google Sheets: ${sent}/${count} aset...`);
+              toast(`Mengirim ke Cloud: ${sent}/${count} aset...`);
             }
           }
-          toast(`Selesai! ${count} aset tersimpan & terkirim ke Google Sheets.`);
+          toast(`Selesai! ${count} aset tersimpan & terkirim ke Supabase.`);
         } catch (e) {
-          toast(`Import ${count} aset (tersimpan lokal, terkirim ${sent}/${count} ke GAS).`);
+          toast(`Import ${count} aset (tersimpan lokal, terkirim ${sent}/${count} ke Cloud).`);
         }
       } else {
         toast(`Berhasil import ${count} aset sekaligus (lokal).`);
@@ -1424,7 +1542,8 @@
       if (freq === "Harian") d.setDate(d.getDate() + 1);
       else if (freq === "Mingguan") d.setDate(d.getDate() + 7);
       else if (freq === "Bulanan") d.setMonth(d.getMonth() + 1);
-      else if (freq === "Triwulan") d.setMonth(d.getMonth() + 3);
+      else if (freq === "2 Bulanan") d.setMonth(d.getMonth() + 2);
+      else if (freq === "Triwulan" || freq === "3 Bulanan") d.setMonth(d.getMonth() + 3);
       else if (freq === "Semester") d.setMonth(d.getMonth() + 6);
       else if (freq === "Tahunan") d.setFullYear(d.getFullYear() + 1);
       const y = d.getFullYear();
@@ -1512,7 +1631,7 @@
         const num = String(db.pmLogs.length + 1 + idx).padStart(3, "0");
         db.pmLogs.unshift({
           id: "pm" + Date.now() + "_" + idx,
-          no: `PM-AUTO-${num}`,
+          no: asset.code,
           assetCode: asset.code,
           date: baseDate,
           freq,
@@ -1541,7 +1660,9 @@
       const freqF = document.getElementById("pmFreqFilter").value;
       const stF = document.getElementById("pmStatusFilter").value;
       const rows = (db.pmLogs || []).filter(p => {
-        const matchQ = !q || [p.no, p.assetCode, p.items, p.tech, p.notes].join(" ").toLowerCase().includes(q);
+        const assetObj = db.assets.find(a => a.code === (p.assetCode || p.no));
+        const assetName = assetObj ? assetObj.name : "";
+        const matchQ = !q || [p.no, p.assetCode, assetName, p.items, p.tech, p.notes].join(" ").toLowerCase().includes(q);
         return matchQ && (!freqF || p.freq === freqF) && (!stF || p.status === stF);
       });
       const sess = getCurrentSession();
@@ -1550,8 +1671,7 @@
       document.getElementById("pmTableBody").innerHTML = rows.map(p => {
         const itemsHtml = esc(p.items || "").replace(/\n/g, "<br>");
         return `<tr>
-          <td><strong>${esc(p.no)}</strong></td>
-          <td><strong>${esc(p.assetCode)}</strong></td>
+          <td><strong>${esc(p.no || p.assetCode)}</strong>${assetName ? `<div style="font-size:11px;color:var(--muted);">${esc(assetName)}</div>` : ""}</td>
           <td>${esc(p.date)}</td>
           <td><span class="badge b-info">${esc(p.freq)}</span></td>
           <td><strong style="color:var(--primary);">${esc(p.nextDate)}</strong></td>
@@ -1570,7 +1690,7 @@
             ${isAdmin ? `<button class="btn-sm btn-danger" onclick="deletePm('${p.id}')">Hapus</button>` : ""}
           </td>
         </tr>`;
-      }).join("") || `<tr><td colspan="9" style="text-align:center;color:var(--muted);padding:20px;">Belum ada jadwal Preventive Maintenance.</td></tr>`;
+      }).join("") || `<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:20px;">Belum ada jadwal Preventive Maintenance.</td></tr>`;
     }
 
     function openPmModal(editObj) {
@@ -1616,7 +1736,7 @@
       const existing = id ? db.pmLogs.find(x => x.id === id) : null;
       const obj = {
         id: id || "pm" + Date.now(),
-        no: existing ? existing.no : `PM-2026-${num}`,
+        no: assetCode,
         assetCode,
         date,
         freq,
@@ -1651,11 +1771,36 @@
       const p = (db.pmLogs || []).find(x => x.id === id);
       if (!p) return;
       p.status = st;
+      if (st === "Selesai") {
+        // Auto-schedule siklus PM berikutnya berdasarkan periode
+        const nextBase = p.nextDate || addPeriod(p.date || new Date().toISOString().slice(0, 10), p.freq || "Bulanan");
+        const nextDue = addPeriod(nextBase, p.freq || "Bulanan");
+        const alreadyScheduled = (db.pmLogs || []).some(x => x.assetCode === p.assetCode && x.date === nextBase && x.status !== "Selesai");
+        if (!alreadyScheduled) {
+          db.pmLogs.unshift({
+            id: "pm" + Date.now(),
+            no: p.assetCode,
+            assetCode: p.assetCode,
+            date: nextBase,
+            freq: p.freq || "Bulanan",
+            nextDate: nextDue,
+            items: p.items || "",
+            tech: p.tech || "Auto-Schedule",
+            status: computeActualPmStatus(nextDue, "Terjadwal"),
+            notes: "Auto-schedule otomatis dari periode " + (p.freq || "Bulanan")
+          });
+          const asset = db.assets.find(a => a.code === p.assetCode);
+          if (asset) asset.nextPm = nextDue;
+        }
+      }
       saveDB();
+      renderPm();
+      renderAssets();
+      renderDashboard();
       if (sbCfg.url && sbCfg.autoSync) {
         postToGas({ action: "sync_all", assets: db.assets, pmLogs: db.pmLogs, workOrders: db.workOrders, k3Logs: db.k3Logs });
       }
-      toast("Status PM diperbarui.");
+      toast(st === "Selesai" ? "PM selesai! Jadwal PM berikutnya otomatis dibuat." : "Status PM diperbarui.");
     }
 
     function deletePm(id) {
@@ -1673,8 +1818,8 @@
     function exportPmCSV() {
       downloadFile(
         toCSV(
-          ["no_pm","kode_aset","tgl_pm","periode","pm_berikutnya","item_pekerjaan","teknisi","status","catatan"],
-          (db.pmLogs || []).map(p => [p.no, p.assetCode, p.date, p.freq, p.nextDate, p.items.replace(/\n/g, " | "), p.tech, p.status, p.notes])
+          ["no_pm_kode_aset","nama_aset","tgl_pm","periode","pm_berikutnya","item_pekerjaan","teknisi","status","catatan"],
+          (db.pmLogs || []).map(p => { const code = p.no || p.assetCode; const a = db.assets.find(x => x.code === code); return [code, a ? a.name : "", p.date, p.freq, p.nextDate, p.items.replace(/\n/g, " | "), p.tech, p.status, p.notes]; })
         ),
         "dhx-kediri-preventive-maintenance.csv",
         "text/csv;charset=utf-8;"
@@ -1918,12 +2063,14 @@
       const btnAdd = document.getElementById("btnAddAsset");
       const btnSwap = document.getElementById("btnSwapAssetFields");
       const btnDelSel = document.getElementById("btnDeleteSelected");
+      const btnDelAll = document.getElementById("btnDeleteAllFiltered");
       const btnAddPm = document.getElementById("btnAddPm");
       const btnAutoPm = document.getElementById("btnAutoPm");
       if (btnBulk) btnBulk.style.display = isAdmin ? "" : "none";
       if (btnAdd) btnAdd.style.display = isAdmin ? "" : "none";
       if (btnSwap) btnSwap.style.display = isAdmin ? "" : "none";
       if (btnDelSel && !isAdmin) btnDelSel.style.display = "none";
+      if (btnDelAll) btnDelAll.style.display = isAdmin ? "" : "none";
       if (btnAddPm) btnAddPm.style.display = isAdmin ? "" : "none";
       if (btnAutoPm) btnAutoPm.style.display = isAdmin ? "" : "none";
 
@@ -2318,6 +2465,155 @@
       throw new Error("Terlalu banyak kolom tidak cocok pada tabel " + table);
     }
 
+    // =========================================================================
+    // DHX KEDIRI CMMS v3.0 — JS BRIDGE: SUPABASE -> GOOGLE APPS SCRIPT MIRROR
+    // Mengirim snapshot v3.0 satu arah ke GAS (/exec) SETELAH simpan Supabase.
+    // =========================================================================
+    const DHX_GAS_BRIDGE_CFG_KEY = "dhx_v3_gas_bridge_cfg";
+    const DHX_GAS_BRIDGE_QUEUE_KEY = "dhx_v3_gas_bridge_queue";
+    const DHX_DEFAULT_GAS_URL = ""; // Opsional: isi 'https://script.google.com/macros/s/.../exec'
+
+    let dhxGasDebounceTimer = null;
+    let dhxGasFlushing = false;
+
+    function getDhxGasBridgeCfg() {
+      let base = { url: DHX_DEFAULT_GAS_URL, enabled: true };
+      try {
+        const raw = safeGet(DHX_GAS_BRIDGE_CFG_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object") {
+            if (typeof parsed.url === "string") base.url = parsed.url.trim();
+            if (typeof parsed.enabled === "boolean") base.enabled = parsed.enabled;
+          }
+        }
+      } catch (e) {}
+      if (!base.url) {
+        try {
+          const legacy = getEffectiveGasUrl(gasCfg);
+          if (legacy) base.url = legacy;
+        } catch (e) {}
+      }
+      return base;
+    }
+
+    function getDhxGasUrl() {
+      const cfg = getDhxGasBridgeCfg();
+      return (cfg.enabled !== false && cfg.url) ? String(cfg.url).trim() : "";
+    }
+
+    function setDhxGasBridgeConfig(url, enabled = true) {
+      const cleanUrl = String(url || "").trim();
+      safeSet(DHX_GAS_BRIDGE_CFG_KEY, JSON.stringify({ url: cleanUrl, enabled: Boolean(enabled) }));
+      if (cleanUrl) {
+        safeSet(SHARED_GAS_URL_KEY, cleanUrl);
+        gasCfg = { ...gasCfg, url: cleanUrl };
+      }
+      updateGasBridgeUI();
+    }
+
+    function updateGasBridgeUI(statusText) {
+      const cfg = getDhxGasBridgeCfg();
+      const urlInp = document.getElementById("gasBridgeUrlInput");
+      const chkInp = document.getElementById("gasBridgeEnabled");
+      const stEl = document.getElementById("gasBridgeStatus");
+      if (urlInp && !urlInp.matches(":focus")) urlInp.value = cfg.url || "";
+      if (chkInp) chkInp.checked = cfg.enabled !== false;
+      if (stEl) {
+        if (statusText) stEl.textContent = statusText;
+        else if (!cfg.url) stEl.textContent = "Belum diatur (isi URL /exec GAS jika ingin mirror ke Sheets)";
+        else if (cfg.enabled === false) stEl.textContent = "Nonaktif";
+        else stEl.textContent = "Aktif — siap mengirim snapshot setelah simpan Supabase";
+      }
+    }
+
+    function saveGasBridgeSettings() {
+      const url = (document.getElementById("gasBridgeUrlInput").value || "").trim();
+      const enabled = document.getElementById("gasBridgeEnabled").checked;
+      setDhxGasBridgeConfig(url, enabled);
+      toast(url ? "Pengaturan bridge GAS disimpan!" : "URL bridge GAS dikosongkan.");
+    }
+
+    function buildDhxSnapshotPayload(trigger = "supabase_save") {
+      const sess = (typeof getCurrentSession === "function" ? getCurrentSession() : null) || {};
+      const actorName = sess.name || "Admin";
+      const actorRole = sess.role || "Admin";
+      const safeDb = (typeof db !== "undefined" && db) ? db : {};
+
+      return {
+        action: "sync_all",
+        source: "dhx_kediri_cmms_v3",
+        trigger,
+        synced_at: new Date().toISOString(),
+        actor: `${actorName} (${actorRole})`,
+        assets: Array.isArray(safeDb.assets) ? safeDb.assets : [],
+        pmLogs: Array.isArray(safeDb.pmLogs) ? safeDb.pmLogs : [],
+        workOrders: Array.isArray(safeDb.workOrders) ? safeDb.workOrders : [],
+        k3Logs: Array.isArray(safeDb.k3Logs) ? safeDb.k3Logs : []
+      };
+    }
+
+    function queueDhxGasSnapshot(payload) {
+      try {
+        // Simpan snapshot terbaru saja agar antrean tidak menumpuk
+        safeSet(DHX_GAS_BRIDGE_QUEUE_KEY, JSON.stringify(payload));
+      } catch (e) {}
+    }
+
+    async function postDhxGasSnapshot(payload) {
+      const url = getDhxGasUrl();
+      if (!url) return false;
+      await fetch(url, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      });
+      return true;
+    }
+
+    async function flushDhxGasQueue() {
+      if (dhxGasFlushing) return;
+      const url = getDhxGasUrl();
+      if (!url) return;
+
+      let pending = null;
+      try {
+        const raw = safeGet(DHX_GAS_BRIDGE_QUEUE_KEY);
+        if (raw) pending = JSON.parse(raw);
+      } catch (e) {}
+      if (!pending) return;
+
+      dhxGasFlushing = true;
+      try {
+        await postDhxGasSnapshot(pending);
+        safeDel(DHX_GAS_BRIDGE_QUEUE_KEY);
+        const ts = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        updateGasBridgeUI("Snapshot terkirim ke GAS (" + ts + ", trigger: " + (pending.trigger || "auto") + ")");
+      } catch (err) {
+        updateGasBridgeUI("Tertahan di antrean offline: " + (err.message || err));
+      } finally {
+        dhxGasFlushing = false;
+      }
+    }
+
+    // Panggil HANYA setelah upsert/update Supabase sukses
+    function syncSupabaseSnapshotToGas(trigger = "supabase_save", delayMs = 500) {
+      if (!getDhxGasUrl()) {
+        if (trigger === "manual_test") toast("Isi URL /exec Google Apps Script dulu.");
+        return;
+      }
+      const payload = buildDhxSnapshotPayload(trigger);
+      queueDhxGasSnapshot(payload);
+      clearTimeout(dhxGasDebounceTimer);
+      if (delayMs <= 0) {
+        flushDhxGasQueue();
+        if (trigger === "manual_test") toast("Snapshot dikirim ke Google Apps Script!");
+      } else {
+        dhxGasDebounceTimer = setTimeout(() => { flushDhxGasQueue(); }, delayMs);
+      }
+    }
+
     async function pullFromSupabase(showToastMsg) {
       if (!sbCfg.url || !sbCfg.key) {
         if (showToastMsg) toast("Isi URL & Key Supabase dulu di tab Koneksi Cloud.");
@@ -2341,7 +2637,6 @@
 
         if (assetsRes.status === "fulfilled" && Array.isArray(assetsRes.value) && assetsRes.value.length > 0) {
           const remoteAssets = assetsRes.value.map(mapAssetFromRemote);
-          // Preserve local photos if present
           const photoMap = new Map((db.assets || []).filter(x => x.photo).map(x => [String(x.id), x.photo]));
           db.assets = remoteAssets.map(a => photoMap.has(a.id) ? { ...a, photo: photoMap.get(a.id) } : a);
           updated = true;
@@ -2406,6 +2701,8 @@
         saveSbQueue();
         sbLastSyncAt = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
         setCloudStatus(true, "Cloud: Tersinkron", "Semua data berhasil dikirim (" + sbLastSyncAt + ")");
+        // Bridge satu arah: kirim snapshot ke Google Apps Script SETELAH simpan Supabase berhasil
+        syncSupabaseSnapshotToGas("sync_all_supabase", 500);
         if (showToastMsg) toast("Semua data berhasil disinkronkan ke Supabase!");
         return true;
       } catch (err) {
@@ -2415,12 +2712,13 @@
       }
     }
 
-    // Override postToGas() agar SEMUA fungsi lama (savePm, changePmStatus, saveWo, changeWoStatus, saveAsset, delete*) otomatis sinkron ke Supabase!
+    // Override postToGas() agar SEMUA fungsi lama otomatis sinkron ke Supabase + mirror ke GAS
     postToGas = async function (payload) {
       if (!sbCfg.url || !sbCfg.key) return false;
       try {
         if (payload && payload.action === "bulk_assets" && Array.isArray(payload.assets)) {
           await upsertTable("cmms_assets", payload.assets.map(mapAssetToRemote));
+          syncSupabaseSnapshotToGas("bulk_assets", 800);
         } else {
           await syncAllToSupabase(false);
         }
@@ -2433,7 +2731,6 @@
       }
     };
 
-    // Override pullFromGas & syncAllToGas references just in case
     pullFromGas = pullFromSupabase;
     syncAllToGas = function () { return syncAllToSupabase(true); };
 
@@ -2456,11 +2753,14 @@
 
     // Boot auto-sync cleanly (no external CDN required!)
     updateSyncIndicator();
+    updateGasBridgeUI();
+    flushDhxGasQueue();
     if (sbCfg.url && sbCfg.key) {
       pullFromSupabase(false);
       startSupabaseAutoSync();
     }
     window.addEventListener("online", () => {
+      flushDhxGasQueue();
       if (sbCfg.autoSync !== false) pullFromSupabase(false);
     });
   </script>
