@@ -305,6 +305,7 @@
       <p class="sub">Silakan login untuk mengakses data MEP</p>
       <div class="login-err" id="loginErr">Username atau password salah!</div>
       <div style="display:flex; gap:6px; margin-bottom:12px; flex-wrap:wrap; justify-content:center;">
+        <button type="button" class="btn-sm" onclick="quickFillUser('dhxkediri','dhx123')">Admin</button>
         <button type="button" class="btn-sm" onclick="quickFillUser('mekanikal','dhx123')">Mekanikal</button>
         <button type="button" class="btn-sm" onclick="quickFillUser('elektrikal','dhx123')">Elektrikal</button>
       </div>
@@ -1766,6 +1767,8 @@
       const isAdmin = !!(sess && sess.isAdmin);
       rows.forEach(p => { p.status = computeActualPmStatus(p.nextDate, p.status); });
       document.getElementById("pmTableBody").innerHTML = rows.map(p => {
+        const assetObj = db.assets.find(a => a.code === (p.assetCode || p.no));
+        const assetName = assetObj ? assetObj.name : "";
         const itemsHtml = esc(p.items || "").replace(/\n/g, "<br>");
         return `<tr>
           <td><strong>${esc(p.no || p.assetCode)}</strong>${assetName ? `<div style="font-size:11px;color:var(--muted);">${esc(assetName)}</div>` : ""}</td>
@@ -2431,10 +2434,10 @@
     function mapAssetToRemote(a) {
       return {
         id: String(a.id),
-        code: String(a.code || ""),
-        name: String(a.name || ""),
-        category: String(a.category || ""),
-        location: String(a.location || ""),
+        code: String(a.code || "AST-000"),
+        name: String(a.name || "Aset MEP"),
+        category: String(a.category || "HVAC"),
+        location: String(a.location || "-"),
         brand: String(a.brand || ""),
         status: String(a.status || "Aktif"),
         next_pm: a.nextPm || null
@@ -2455,15 +2458,21 @@
     }
 
     function mapPmToRemote(p) {
+      const code = String(p.assetCode || p.no || "PM-AUTO");
+      const today = new Date().toISOString().slice(0, 10);
+      const pmDt = p.date || today;
+      const nextDt = p.nextDate || addPeriod(pmDt, p.freq || "Bulanan") || today;
       return {
         id: String(p.id),
-        no_pm: String(p.no || ""),
-        asset_code: String(p.assetCode || ""),
-        pm_date: p.date || null,
+        no: code,
+        no_pm: String(p.no || code),
+        asset_code: code,
+        date: pmDt,
+        pm_date: pmDt,
         freq: String(p.freq || "Bulanan"),
-        next_date: p.nextDate || null,
+        next_date: nextDt,
         items: String(p.items || ""),
-        tech: String(p.tech || ""),
+        tech: String(p.tech || "Auto-Schedule"),
         status: String(p.status || "Terjadwal"),
         notes: String(p.notes || ""),
         updated_at: Date.now()
@@ -2789,11 +2798,15 @@
         return false;
       }
       try {
-        await Promise.all([
+        const results = await Promise.allSettled([
           upsertTable("cmms_assets", (db.assets || []).map(mapAssetToRemote)),
           upsertTable("cmms_pm_logs", (db.pmLogs || []).map(mapPmToRemote)),
           upsertTable("cmms_work_orders", (db.workOrders || []).map(mapWoToRemote))
         ]);
+        const failed = results.filter(r => r.status === "rejected");
+        if (failed.length) {
+          throw new Error(failed.map(f => f.reason && f.reason.message ? f.reason.message : String(f.reason)).join(" | "));
+        }
         sbQueue = [];
         saveSbQueue();
         sbLastSyncAt = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
