@@ -2222,7 +2222,7 @@
         tech: String(p.tech || ""),
         status: String(p.status || "Terjadwal"),
         notes: String(p.notes || ""),
-        updated_at: new Date().toISOString()
+        updated_at: Date.now()
       };
     }
 
@@ -2238,7 +2238,7 @@
         tech: String(r.tech || r.technician || ""),
         status: String(r.status || "Terjadwal"),
         notes: String(r.notes || ""),
-        updatedAt: r.updated_at ? Date.parse(r.updated_at) : (Number(r.updatedAt) || 0)
+        updatedAt: typeof r.updated_at === "number" ? r.updated_at : (Number(r.updated_at) || (r.updated_at ? Date.parse(r.updated_at) : 0) || Number(r.updatedAt) || 0)
       };
     }
 
@@ -2282,14 +2282,40 @@
       return text ? JSON.parse(text) : null;
     }
 
+    const sbMissingCols = {};
     async function upsertTable(table, rows) {
       if (!rows || !rows.length) return true;
-      await sbFetchJson("/rest/v1/" + table + "?on_conflict=id", {
-        method: "POST",
-        headers: sbHeaders({ "Prefer": "resolution=merge-duplicates,return=minimal" }),
-        body: JSON.stringify(rows)
+      const skip = sbMissingCols[table] || new Set();
+      sbMissingCols[table] = skip;
+      let payload = rows.map(r => {
+        const copy = Object.assign({}, r);
+        skip.forEach(c => delete copy[c]);
+        return copy;
       });
-      return true;
+      for (let attempt = 0; attempt < 12; attempt++) {
+        try {
+          await sbFetchJson("/rest/v1/" + table + "?on_conflict=id", {
+            method: "POST",
+            headers: sbHeaders({ "Prefer": "resolution=merge-duplicates,return=minimal" }),
+            body: JSON.stringify(payload)
+          });
+          return true;
+        } catch (err) {
+          const msg = String(err && err.message || "");
+          const m = msg.match(/Could not find the '([^']+)' column/);
+          if (m && m[1]) {
+            skip.add(m[1]);
+            payload = payload.map(r => {
+              const copy = Object.assign({}, r);
+              delete copy[m[1]];
+              return copy;
+            });
+            continue;
+          }
+          throw err;
+        }
+      }
+      throw new Error("Terlalu banyak kolom tidak cocok pada tabel " + table);
     }
 
     async function pullFromSupabase(showToastMsg) {
