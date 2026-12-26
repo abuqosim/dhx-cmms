@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <!-- DHX_PATCH_BUILD: v3.0.4-pm-fix-2026-12-26 -->
-<title>DHX Kediri CMMS v3.0 (v3.0.4) — Real-Time Supabase Multi-Device Sync</title>
+  <!-- DHX_PATCH_BUILD: v3.0.5-sync-delete-wo-fix-2026-12-26 -->
+<title>DHX Kediri CMMS v3.0 (v3.0.5) — Real-Time Supabase Multi-Device Sync</title>
   <style>
     :root {
       --bg: #f1f5f9;
@@ -1910,16 +1910,34 @@
       toast(st === "Selesai" ? "PM selesai! Jadwal PM berikutnya otomatis dibuat." : "Status PM diperbarui.");
     }
 
-    function deletePm(id) {
+        async function deletePmFromSupabase(id) {
+      if (!sbCfg || !sbCfg.url || !sbCfg.key || !id) return;
+      await sbFetchJson(`/rest/v1/cmms_pm_logs?id=eq.${encodeURIComponent(String(id))}`, {
+        method: "DELETE",
+        headers: sbHeaders({ "Prefer": "return=minimal" })
+      });
+    }
+    
+    async function deletePm(id) {
       if (!(getCurrentSession() || {}).isAdmin) { toast('Akses ditolak: jadwal Preventive Maintenance diatur oleh Admin.'); return; }
       if (!confirm("Hapus jadwal Preventive Maintenance ini?")) return;
-      db.pmLogs = (db.pmLogs || []).filter(p => p.id !== id);
+      db.pmLogs = (db.pmLogs || []).filter(p => String(p.id) !== String(id));
       saveDB();
       renderPm();
-      if (sbCfg.url && sbCfg.autoSync) {
-        postToGas({ action: "sync_all", assets: db.assets, pmLogs: db.pmLogs, workOrders: db.workOrders, k3Logs: db.k3Logs });
+      renderDashboard();
+      if (sbCfg && sbCfg.url && sbCfg.key && sbCfg.autoSync) {
+        try {
+          await deletePmFromSupabase(id);
+          syncSupabaseSnapshotToGas("delete_pm", 600);
+          toast("Jadwal PM dihapus (lokal & Supabase).");
+        } catch (err) {
+          sbQueue.push({ at: Date.now(), action: "delete_pm", id: String(id) });
+          saveSbQueue();
+          toast("Hapus lokal ok, antre sync Supabase: " + (err.message || err));
+        }
+      } else {
+        toast("Jadwal PM dihapus.");
       }
-      toast("Jadwal PM dihapus.");
     }
 
     function exportPmCSV() {
@@ -2474,12 +2492,16 @@
         no: code,
         no_pm: String(p.no || code),
         asset_code: code,
+        assetCode: code,
         date: pmDt,
         pm_date: pmDt,
         freq: String(p.freq || "Bulanan"),
+        frequency: String(p.freq || "Bulanan"),
         next_date: nextDt,
-        items: String(p.items || ""),
+        nextDate: nextDt,
+        items: String(p.items || "Inspeksi rutin"),
         tech: String(p.tech || "Auto-Schedule"),
+        technician: String(p.tech || "Auto-Schedule"),
         status: String(p.status || "Terjadwal"),
         notes: String(p.notes || ""),
         updated_at: Date.now()
@@ -2503,15 +2525,27 @@
     }
 
     function mapWoToRemote(w) {
+      const today = new Date().toISOString().slice(0, 10);
+      const noVal = String(w.no || ("WO-" + String(w.id || Date.now())));
+      const typeVal = String(w.type || "Corrective");
+      const assetVal = String(w.assetCode || "GENERAL");
+      const descVal = String(w.desc || "Work Order MEP");
+      const dateVal = w.date || today;
       return {
         id: String(w.id),
-        no_wo: String(w.no || ""),
-        wo_type: String(w.type || "Corrective"),
-        asset_code: String(w.assetCode || ""),
-        description: String(w.desc || ""),
+        no: noVal,
+        no_wo: noVal,
+        type: typeVal,
+        wo_type: typeVal,
+        asset_code: assetVal,
+        assetCode: assetVal,
+        title: descVal,
+        desc: descVal,
+        description: descVal,
         priority: String(w.priority || "Medium"),
-        tech: String(w.tech || ""),
-        schedule_date: w.date || null,
+        tech: String(w.tech || "Teknisi"),
+        date: dateVal,
+        schedule_date: dateVal,
         status: String(w.status || "Open")
       };
     }
