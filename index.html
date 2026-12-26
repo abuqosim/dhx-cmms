@@ -1,0 +1,2886 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- DHX_PATCH_BUILD: v3.0.4-pm-fix-2026-12-26 -->
+<title>DHX Kediri CMMS v3.0 (v3.0.4) — Real-Time Supabase Multi-Device Sync</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #0f766e;
+      --primary-hover: #0d5e58;
+      --primary-soft: #ccfbf1;
+      --danger: #dc2626;
+      --danger-soft: #fee2e2;
+      --warn: #d97706;
+      --warn-soft: #fef3c7;
+      --info: #2563eb;
+      --info-soft: #dbeafe;
+      --ok: #15803d;
+      --ok-soft: #dcfce7;
+      --radius: 10px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    header {
+      background: #0f172a;
+      color: #fff;
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-badge {
+      background: var(--primary);
+      color: #fff;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+      letter-spacing: 0.5px;
+    }
+    .brand h1 { font-size: 16px; font-weight: 700; }
+    .brand p { font-size: 11px; color: #94a3b8; }
+    .sync-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid rgba(255,255,255,0.2);
+      background: rgba(255,255,255,0.1);
+      color: #fff;
+    }
+    .sync-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #f59e0b;
+    }
+    .sync-dot.online { background: #22c55e; }
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 10px 16px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+    }
+    nav button {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+    nav button:hover { background: var(--surface-alt); color: var(--text); }
+    nav button.active { background: var(--primary); color: #fff; }
+    main { max-width: 1280px; margin: 0 auto; padding: 16px; }
+    .section { display: none; }
+    .section.active { display: block; }
+    .grid-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+    }
+    .stat-label { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .stat-val { font-size: 28px; font-weight: 800; margin-top: 4px; color: var(--text); }
+    .stat-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .toolbar-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    h2 { font-size: 18px; font-weight: 700; }
+    h3 { font-size: 15px; font-weight: 700; margin-bottom: 10px; }
+    button, .btn {
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 7px 13px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-danger { background: var(--danger); color: #fff; border-color: var(--danger); }
+    .btn-soft { background: var(--primary-soft); color: #115e59; border-color: #99f6e4; }
+    .btn-sm { padding: 4px 9px; font-size: 12px; border-radius: 6px; }
+    input, select, textarea {
+      font-family: inherit;
+      font-size: 13px;
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--text);
+      width: 100%;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(15, 118, 110, 0.15);
+    }
+    .table-wrap {
+      overflow-x: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+    table { width: 100%; border-collapse: collapse; min-width: 720px; }
+    th, td { text-align: left; padding: 9px 11px; border-bottom: 1px solid var(--border); font-size: 13px; }
+    th { background: var(--surface-alt); font-weight: 700; color: #334155; font-size: 12px; white-space: nowrap; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #f8fafc; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .b-ok { background: var(--ok-soft); color: var(--ok); }
+    .b-warn { background: var(--warn-soft); color: var(--warn); }
+    .b-danger { background: var(--danger-soft); color: var(--danger); }
+    .b-info { background: var(--info-soft); color: var(--info); }
+    .b-gray { background: #e2e8f0; color: #334155; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+    label { display: block; font-size: 12px; font-weight: 600; color: #334155; margin-bottom: 4px; }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 100;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface); border-radius: 12px; max-width: 820px; width: 100%;
+      max-height: 90vh; overflow-y: auto; padding: 20px; box-shadow: 0 20px 50px rgba(0,0,0,0.25);
+    }
+    .modal-head {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border);
+    }
+    .modal-foot {
+      display: flex; justify-content: flex-end; gap: 8px;
+      margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border);
+    }
+    .bulk-help {
+      background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 8px;
+      padding: 10px 12px; font-size: 12px; color: #134e4a; margin-bottom: 10px;
+    }
+    .bulk-help code { background: #ccfbf1; padding: 1px 4px; border-radius: 4px; font-size: 11px; }
+    .checklist-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin-top: 6px; }
+    .check-item {
+      display: flex; align-items: center; gap: 8px; background: var(--surface-alt);
+      padding: 7px 10px; border-radius: 8px; border: 1px solid var(--border);
+      font-size: 12px; font-weight: 500; cursor: pointer;
+    }
+    .check-item input { width: auto; }
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; background: #0f172a; color: #fff;
+      padding: 10px 16px; border-radius: 8px; font-size: 13px; font-weight: 600;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.25); display: none; z-index: 200;
+    }
+    .toast.show { display: block; }
+    .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+    .bar-row { margin-bottom: 8px; }
+    .bar-label { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 3px; }
+    .bar-bg { background: #e2e8f0; border-radius: 999px; height: 9px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--primary); border-radius: 999px; }
+    @media (max-width: 640px) {
+      header h1 { font-size: 14px; }
+      main { padding: 10px; }
+      .stat-val { font-size: 22px; }
+    }
+    .login-overlay {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(135deg, #0f172a 0%, #0f766e 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 999;
+    }
+    .login-overlay.hidden { display: none; }
+    .login-card {
+      background: #ffffff;
+      border-radius: 14px;
+      padding: 28px 24px;
+      width: 100%;
+      max-width: 390px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.35);
+    }
+    .login-card h2 { text-align: center; margin-bottom: 4px; color: #0f172a; }
+    .login-card p.sub { text-align: center; font-size: 12px; color: #64748b; margin-bottom: 18px; }
+    .login-err {
+      display: none;
+      background: #fee2e2;
+      color: #b91c1c;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 8px 10px;
+      border-radius: 8px;
+      margin-bottom: 12px;
+      text-align: center;
+    }
+    .login-err.show { display: block; }
+    .login-hint {
+      margin-top: 14px;
+      padding: 10px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      font-size: 11px;
+      color: #475569;
+    }
+    .user-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: rgba(255,255,255,0.12);
+      border: 1px solid rgba(255,255,255,0.2);
+      color: #fff;
+    }
+  </style>
+</head>
+<body>
+  <!-- LOGIN SCREEN -->
+  <div class="login-overlay" id="loginOverlay">
+    <div class="login-card">
+      <div style="text-align:center; margin-bottom:10px;">
+        <span class="brand-badge" style="font-size:14px; padding:7px 14px;">DHX KEDIRI</span>
+      </div>
+      <h2>Masuk ke CMMS</h2>
+      <p class="sub">Silakan login untuk mengakses data MEP</p>
+      <div class="login-err" id="loginErr">Username atau password salah!</div>
+      <div style="display:flex; gap:6px; margin-bottom:12px; flex-wrap:wrap; justify-content:center;">
+        <button type="button" class="btn-sm" onclick="quickFillUser('dhxkediri','dhx123')">Admin</button>
+        <button type="button" class="btn-sm" onclick="quickFillUser('mekanikal','dhx123')">Mekanikal</button>
+        <button type="button" class="btn-sm" onclick="quickFillUser('elektrikal','dhx123')">Elektrikal</button>
+      </div>
+      <form onsubmit="handleLogin(event)">
+        <div style="margin-bottom:12px;">
+          <label>Username</label>
+          <input type="text" id="loginUser" required placeholder="Masukkan username" autocomplete="username" autocapitalize="none" autocorrect="off" />
+        </div>
+        <div style="margin-bottom:12px;">
+          <label>Password</label>
+          <input type="password" id="loginPass" required placeholder="Masukkan password" autocomplete="current-password" />
+        </div>
+        <button type="submit" id="loginSubmitBtn" class="btn-primary" style="width:100%; justify-content:center; padding:10px;">Login</button>
+      </form>
+    </div>
+  </div>
+
+  <header>
+    <div class="brand">
+      <div class="brand-badge">DHX KEDIRI</div>
+      <div>
+        <h1>DHX Kediri CMMS v3.0</h1>
+        <p>Login/Logout • Bulk Asset (5000) • Preventive Maintenance • Work Order • K3 / PTW</p>
+      </div>
+    </div>
+    <div class="toolbar-group">
+      <span class="user-pill" id="activeUserPill">User: -</span>
+      <button class="sync-pill" id="headerSyncPill" onclick="switchTab('settings')" title="Atur URL Supabase & Google Apps Script">
+        <span class="sync-dot" id="syncDot"></span>
+        <span id="syncText">Cloud: Menghubungkan...</span>
+      </button>
+      <button class="btn-sm" id="headerPullBtn" onclick="pullFromSupabase(true)" title="Tarik data terbaru dari server">Tarik Data</button>
+      <button class="btn-sm" id="headerSyncBtn" onclick="syncAllToSupabase(true)">Sync Sekarang</button>
+      <button class="btn-sm btn-danger" onclick="handleLogout()">Logout</button>
+    </div>
+  </header>
+
+  <nav>
+    <button class="active" data-tab="dashboard" onclick="switchTab('dashboard')">Dashboard</button>
+    <button data-tab="assets" onclick="switchTab('assets')">Manajemen Aset (Bulk)</button>
+    <button data-tab="pm" onclick="switchTab('pm')">Preventive Maintenance</button>
+    <button data-tab="wo" onclick="switchTab('wo')">Work Order</button>
+    <button data-tab="k3" onclick="switchTab('k3')">Inspeksi &amp; K3 / PTW</button>
+    <button data-tab="reports" onclick="switchTab('reports')">Laporan &amp; CSV</button>
+    <button data-tab="settings" onclick="switchTab('settings')">Koneksi Cloud (Supabase)</button>
+  </nav>
+
+  <main>
+    <!-- DASHBOARD -->
+    <section id="tab-dashboard" class="section active">
+      <div class="grid-cards" id="dashStats"></div>
+      <div class="two-col" style="margin-bottom:14px;">
+        <div class="card">
+          <h3>Grafik Status Kesiapan Aset MEP</h3>
+          <div id="assetStatusChart" style="display:flex; flex-wrap:wrap; align-items:center; gap:16px; min-height:170px;"></div>
+        </div>
+        <div class="card">
+          <h3>Grafik Progres PM &amp; Work Order</h3>
+          <div id="pmWoChart" style="min-height:170px;"></div>
+        </div>
+      </div>
+      <div class="two-col">
+        <div class="card">
+          <h3>Distribusi Aset per Kategori MEP</h3>
+          <div id="assetCatBars"></div>
+        </div>
+        <div class="card">
+          <h3>Work Order Terbuka / Prioritas</h3>
+          <div id="openWoList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ASSETS -->
+    <section id="tab-assets" class="section">
+      <div class="toolbar">
+        <h2>Manajemen Aset MEP</h2>
+        <div class="toolbar-group">
+          <button class="btn-sm" id="btnSwapAssetFields" onclick="swapExistingAssetNameCat()" title="Perbaiki data aset jika Nama Aset dan Kategori tertukar">Tukar Nama ↔ Kategori</button>
+          <button class="btn-soft" id="btnBulkAsset" onclick="openBulkModal()">+ Post Asset Bulk (CSV / Excel)</button>
+          <button class="btn-primary" id="btnAddAsset" onclick="openAssetModal()">+ Tambah 1 Aset</button>
+          <button id="btnExportAssetCsv" onclick="exportAssetsCSV()">Export CSV</button>
+        </div>
+      </div>
+      <div class="toolbar">
+        <div class="toolbar-group" style="flex:1; min-width:220px;">
+          <input type="text" id="assetSearch" placeholder="Cari kode, nama aset, lokasi, merk..." oninput="renderAssets()" style="max-width:300px;" />
+          <select id="assetCatFilter" onchange="renderAssets()" style="max-width:170px;">
+            <option value="">Semua Kategori</option>
+            <option value="HVAC">HVAC / Chiller</option>
+            <option value="Electrical">Electrical / Genset</option>
+            <option value="Plumbing">Plumbing / Pump</option>
+            <option value="Fire Fighting">Fire Fighting</option>
+            <option value="Elevator/Escalator">Elevator / Escalator</option>
+            <option value="ELV/CCTV">ELV / CCTV / FA</option>
+          </select>
+          <select id="assetStatusFilter" onchange="renderAssets()" style="max-width:150px;">
+            <option value="">Semua Status</option>
+            <option value="Aktif">Aktif</option>
+            <option value="Maintenance">Maintenance</option>
+            <option value="Rusak">Rusak</option>
+            <option value="Standby">Standby</option>
+          </select>
+        </div>
+        <div class="toolbar-group">
+          <span id="assetCountLabel" style="font-size:12px; color:var(--muted); font-weight:600;"></span>
+          <button class="btn-sm btn-danger" id="btnDeleteSelected" style="display:none" onclick="deleteSelectedAssets()">Hapus Terpilih</button>
+          <button class="btn-sm btn-danger" id="btnDeleteAllFiltered" onclick="deleteAllFilteredAssets()">Hapus Semua</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:36px"><input type="checkbox" id="chkAllAssets" onclick="toggleAllAssets(this)" style="width:auto" /></th>
+              <th>Kode Aset</th>
+              <th>Nama Aset</th>
+              <th>Kategori</th>
+              <th>Lokasi</th>
+              <th>Merk / Model</th>
+              <th>Status</th>
+              <th>Tgl PM Berikutnya</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="assetTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- PREVENTIVE MAINTENANCE -->
+    <section id="tab-pm" class="section">
+      <div class="toolbar">
+        <h2>Jadwal &amp; Input Preventive Maintenance (PM)</h2>
+        <div class="toolbar-group">
+          <button class="btn-soft" id="btnAutoPm" onclick="generateAutoPmFromActual()">Generate PM Otomatis</button>
+          <button class="btn-primary" id="btnAddPm" onclick="openPmModal()">+ Input Preventive Maintenance</button>
+          <button onclick="exportPmCSV()">Export CSV PM</button>
+        </div>
+      </div>
+      <div class="toolbar">
+        <div class="toolbar-group" style="flex:1; min-width:220px;">
+          <input type="text" id="pmSearch" placeholder="Cari kode aset, nama aset, item pekerjaan, teknisi..." oninput="renderPm()" style="max-width:320px;" />
+          <select id="pmFreqFilter" onchange="renderPm()" style="max-width:170px;">
+            <option value="">Semua Periode</option>
+            <option value="Harian">Harian (1 Hari)</option>
+            <option value="Mingguan">Mingguan (7 Hari)</option>
+            <option value="Bulanan">Bulanan (1 Bulan)</option>
+            <option value="2 Bulanan">2 Bulanan (2 Bulan)</option>
+            <option value="3 Bulanan">3 Bulanan (3 Bulan)</option>
+            <option value="Semester">Semester (6 Bulan)</option>
+            <option value="Tahunan">Tahunan (1 Tahun)</option>
+          </select>
+          <select id="pmStatusFilter" onchange="renderPm()" style="max-width:160px;">
+            <option value="">Semua Status</option>
+            <option value="Terjadwal">Terjadwal</option>
+            <option value="Selesai">Selesai</option>
+            <option value="Overdue">Overdue</option>
+          </select>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>No. PM (Kode Aset)</th>
+              <th>Tanggal PM</th>
+              <th>Periode</th>
+              <th>PM Berikutnya (Otomatis)</th>
+              <th>Item Pekerjaan PM</th>
+              <th>Teknisi</th>
+              <th>Status</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="pmTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- WORK ORDER -->
+    <section id="tab-wo" class="section">
+      <div class="toolbar">
+        <h2>Work Order &amp; Penjadwalan</h2>
+        <div class="toolbar-group">
+          <button class="btn-primary" onclick="openWoModal()">+ Buat Work Order</button>
+          <button onclick="exportWoCSV()">Export CSV</button>
+        </div>
+      </div>
+      <div class="toolbar">
+        <div class="toolbar-group">
+          <select id="woTypeFilter" onchange="renderWo()" style="max-width:160px;">
+            <option value="">Semua Tipe</option>
+            <option value="Preventive">Preventive</option>
+            <option value="Corrective">Corrective</option>
+            <option value="Emergency">Emergency</option>
+          </select>
+          <select id="woStatusFilter" onchange="renderWo()" style="max-width:160px;">
+            <option value="">Semua Status</option>
+            <option value="Open">Open</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Done">Done</option>
+          </select>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>No. WO</th><th>Tipe</th><th>Aset</th><th>Deskripsi Pekerjaan</th>
+              <th>Prioritas</th><th>Teknisi</th><th>Jadwal</th><th>Status</th><th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="woTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- K3 / PTW -->
+    <section id="tab-k3" class="section">
+      <div class="toolbar">
+        <h2>Inspeksi &amp; Formulir K3 (PTW / JSA / LOTO)</h2>
+        <div class="toolbar-group">
+          <button class="btn-primary" onclick="openK3Modal()">+ Buat Formulir K3 / PTW</button>
+          <button onclick="exportK3CSV()">Export CSV</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>No. PTW</th><th>Tanggal</th><th>Lokasi / Aset</th><th>Jenis Pekerjaan</th>
+              <th>Status LOTO</th><th>APD &amp; JSA</th><th>Pengawas</th><th>Status Izin</th><th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="k3TableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- REPORTS -->
+    <section id="tab-reports" class="section">
+      <h2 style="margin-bottom:12px;">Laporan &amp; Export Data</h2>
+      <div class="grid-cards">
+        <div class="card">
+          <h3>Data Aset MEP</h3>
+          <p style="font-size:12px; color:var(--muted); margin-bottom:10px;">Unduh seluruh register aset lengkap dalam format CSV.</p>
+          <button class="btn-primary" onclick="exportAssetsCSV()">Download CSV Aset</button>
+        </div>
+        <div class="card">
+          <h3>Data Preventive Maintenance</h3>
+          <p style="font-size:12px; color:var(--muted); margin-bottom:10px;">Jadwal PM, periode, item pekerjaan &amp; tanggal PM berikutnya.</p>
+          <button class="btn-primary" onclick="exportPmCSV()">Download CSV PM</button>
+        </div>
+        <div class="card">
+          <h3>Data Work Order</h3>
+          <p style="font-size:12px; color:var(--muted); margin-bottom:10px;">Rekap semua PM, CM, dan Emergency.</p>
+          <button class="btn-primary" onclick="exportWoCSV()">Download CSV WO</button>
+        </div>
+        <div class="card">
+          <h3>Data K3 / PTW / LOTO</h3>
+          <p style="font-size:12px; color:var(--muted); margin-bottom:10px;">Arsip izin kerja, APD, JSA, dan LOTO.</p>
+          <button class="btn-primary" onclick="exportK3CSV()">Download CSV K3</button>
+        </div>
+        <div class="card">
+          <h3>Backup / Restore JSON</h3>
+          <div class="toolbar-group" style="margin-top:8px;">
+            <button class="btn-sm" onclick="exportAllJSON()">Backup JSON</button>
+            <button class="btn-sm" onclick="document.getElementById('importJsonInput').click()">Restore JSON</button>
+            <input type="file" id="importJsonInput" accept=".json" style="display:none" onchange="importAllJSON(event)" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SETTINGS / SUPABASE CLOUD + GAS BRIDGE -->
+    <section id="tab-settings" class="section">
+      <div class="card" style="max-width:780px;">
+        <h2>Koneksi Cloud Supabase (Multi-Device Auto-Sync)</h2>
+        <p style="font-size:13px; color:var(--muted); margin:6px 0 14px;">
+          Semua perangkat (Admin, Tim Mekanikal, Tim Elektrikal) terhubung langsung ke satu database cloud yang sama. Setiap perubahan status PM, WO, atau data aset otomatis terkirim ke Supabase dan ditarik ke perangkat lain setiap 5 detik (serta real-time bila online).
+        </p>
+        <div class="form-grid">
+          <div>
+            <label>Supabase Project URL</label>
+            <input type="url" id="sbUrlInput" placeholder="https://xxxxx.supabase.co" />
+          </div>
+          <div>
+            <label>Supabase Publishable / Anon Key</label>
+            <input type="password" id="sbKeyInput" placeholder="sb_publishable_... / eyJ..." />
+          </div>
+        </div>
+        <div style="margin-top:10px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <label style="display:flex; align-items:center; gap:6px; margin:0; cursor:pointer;">
+            <input type="checkbox" id="sbAutoSync" style="width:auto;" checked />
+            Auto-sync dua arah tiap 5 detik (semua role)
+          </label>
+        </div>
+        <div class="toolbar-group" style="margin-top:14px;">
+          <button class="btn-primary" onclick="saveSupabaseSettings()">Simpan Pengaturan</button>
+          <button class="btn-soft" onclick="pullFromSupabase(true)">Tarik Data dari Cloud</button>
+          <button class="btn-sm" onclick="syncAllToSupabase(true)">Kirim Semua Data ke Cloud</button>
+          <button class="btn-sm" onclick="toggleKeyVisibility()">Lihat / Sembunyikan Key</button>
+        </div>
+        <div class="bulk-help" style="margin-top:14px;">
+          <strong>Status Sinkronisasi:</strong> <span id="sbDiagStatus">Belum dicek</span><br />
+          <strong>Antrean Offline:</strong> <span id="sbQueueCount">0</span> perubahan menunggu sinyal<br />
+          <strong>Terakhir Sinkron:</strong> <span id="sbLastSync">-</span><br />
+          <strong>Tabel yang Digunakan:</strong> <code>cmms_assets</code>, <code>cmms_pm_logs</code>, <code>cmms_work_orders</code>
+        </div>
+
+        <hr style="border:none; border-top:1px solid var(--border); margin:18px 0;" />
+        <h3>Mirror ke Google Apps Script (Google Sheets Bridge)</h3>
+        <p style="font-size:12px; color:var(--muted); margin:4px 0 10px;">
+          Opsional: Setelah data tersimpan ke <strong>Supabase</strong>, snapshot terbaru otomatis dikirim satu arah ke Web App Google Apps Script (<code>/exec</code>) agar Google Sheets selalu memiliki salinan cadangan tanpa menimpa data Supabase.
+        </p>
+        <div class="form-grid">
+          <div>
+            <label>URL Web App Google Apps Script (/exec)</label>
+            <input type="url" id="gasBridgeUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
+          </div>
+        </div>
+        <div style="margin-top:8px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <label style="display:flex; align-items:center; gap:6px; margin:0; cursor:pointer;">
+            <input type="checkbox" id="gasBridgeEnabled" style="width:auto;" checked />
+            Aktifkan mirror otomatis ke Google Apps Script setelah simpan Supabase
+          </label>
+        </div>
+        <div class="toolbar-group" style="margin-top:10px;">
+          <button class="btn-primary btn-sm" onclick="saveGasBridgeSettings()">Simpan URL Bridge GAS</button>
+          <button class="btn-soft btn-sm" onclick="syncSupabaseSnapshotToGas('manual_test', 0)">Kirim Snapshot Sekarang ke GAS</button>
+        </div>
+        <div class="bulk-help" style="margin-top:10px;">
+          <strong>Status Bridge GAS:</strong> <span id="gasBridgeStatus">Belum diatur</span>
+        </div>
+
+        <hr style="border:none; border-top:1px solid var(--border); margin:18px 0;" />
+        <h3>Reset Data Sampel Lokal</h3>
+        <button class="btn-sm btn-danger" onclick="resetSampleData()">Reset ke Data Sampel Awal</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL SINGLE ASSET -->
+  <div class="modal-backdrop" id="assetModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="assetModalTitle">Tambah Aset</h3>
+        <button class="btn-sm" onclick="closeModal('assetModal')">Tutup</button>
+      </div>
+      <form id="assetForm" onsubmit="saveAsset(event)">
+        <input type="hidden" id="assetEditId" />
+        <div class="form-grid">
+          <div><label>Kode Aset *</label><input id="aCode" required placeholder="AC-CH-01" /></div>
+          <div><label>Nama Aset *</label><input id="aName" required placeholder="Water Chiller #1" /></div>
+          <div>
+            <label>Kategori * <span style="font-weight:400; color:var(--muted);">(ketik manual atau pilih)</span></label>
+            <input id="aCat" list="aCatList" required placeholder="Ketik kategori, misal: HVAC, Garbarata, BHS..." autocomplete="off" />
+            <datalist id="aCatList">
+              <option value="HVAC"></option>
+              <option value="Electrical"></option>
+              <option value="Plumbing"></option>
+              <option value="Fire Fighting"></option>
+              <option value="Elevator/Escalator"></option>
+              <option value="ELV/CCTV"></option>
+            </datalist>
+          </div>
+          <div><label>Lokasi *</label><input id="aLoc" required placeholder="Ruang Chiller Lantai B1" /></div>
+          <div><label>Merk / Model</label><input id="aBrand" placeholder="Daikin / VRV" /></div>
+          <div>
+            <label>Status</label>
+            <select id="aStatus"><option value="Aktif">Aktif</option><option value="Maintenance">Maintenance</option><option value="Rusak">Rusak</option><option value="Standby">Standby</option></select>
+          </div>
+          <div><label>Tgl PM Berikutnya</label><input type="date" id="aNextPm" /></div>
+        </div>
+        <div class="modal-foot">
+          <button type="button" onclick="closeModal('assetModal')">Batal</button>
+          <button type="submit" class="btn-primary">Simpan Aset</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL BULK ASSET IMPORT -->
+  <div class="modal-backdrop" id="bulkModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>Post Asset Bulk (Maks. 5000 Baris Sekaligus)</h3>
+        <button class="btn-sm" onclick="closeModal('bulkModal')">Tutup</button>
+      </div>
+      <div class="bulk-help">
+        Urutan kolom (pisahkan dengan <strong>koma (,)</strong>, <strong>titik koma (;)</strong>, atau <strong>Tab dari Excel</strong>):<br />
+        <code>kode, nama, kategori, lokasi, merk, status, tgl_pm</code><br />
+        Contoh: <code>AC-SPLIT-01, AC Inverter Ruang Rapat, HVAC, Lt 2, Daikin RZFC40DVM4, Aktif, 2027-01-15</code><br />
+        Mendukung hingga <strong>5000 baris</strong> sekaligus (upload CSV atau copy-paste dari Excel). Jika URL Google Apps Script sudah disimpan, data otomatis di-POST ke Google Sheets per 250 baris.
+      </div>
+      <div class="toolbar" style="margin-bottom:8px;">
+        <div class="toolbar-group">
+          <button type="button" class="btn-sm" onclick="downloadBulkTemplate()">Download Template CSV</button>
+          <button type="button" class="btn-sm btn-soft" onclick="document.getElementById('bulkCsvFile').click()">Upload File CSV</button>
+          <input type="file" id="bulkCsvFile" accept=".csv,.txt" style="display:none" onchange="handleBulkFile(event)" />
+        </div>
+        <button type="button" class="btn-sm" onclick="fillBulkExample()">Isi Contoh 5 Baris</button>
+      </div>
+      <label>Atau Copy-Paste Massal di Sini:</label>
+      <textarea id="bulkTextarea" rows="7" placeholder="Tempel data dari Excel atau CSV di sini..." oninput="previewBulk()"></textarea>
+      <div style="margin-top:10px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+        <div class="toolbar-group" style="gap:14px;">
+          <label style="display:flex; align-items:center; gap:6px; margin:0; cursor:pointer;">
+            <input type="checkbox" id="bulkSkipDup" checked style="width:auto;" onchange="previewBulk()" />
+            Lewati jika <strong>Kode Aset</strong> sudah ada
+          </label>
+          <label style="display:flex; align-items:center; gap:6px; margin:0; cursor:pointer;">
+            <input type="checkbox" id="bulkSwapNameCat" style="width:auto;" onchange="previewBulk()" />
+            Tukar <strong>Nama Aset ↔ Kategori</strong> (format Sistem/Kategori di kolom ke-2)
+          </label>
+        </div>
+        <span id="bulkSummary" style="font-size:12px; font-weight:700; color:var(--primary);">0 baris siap import</span>
+      </div>
+      <div class="table-wrap" style="margin-top:10px; max-height:200px; overflow:auto;">
+        <table style="min-width:600px;">
+          <thead><tr><th>Kode</th><th>Nama</th><th>Kategori</th><th>Lokasi</th><th>Merk</th><th>Status</th><th>Tgl PM</th><th>Info</th></tr></thead>
+          <tbody id="bulkPreviewBody"></tbody>
+        </table>
+      </div>
+      <div class="modal-foot">
+        <button type="button" onclick="closeModal('bulkModal')">Batal</button>
+        <button type="button" class="btn-primary" id="btnConfirmBulk" onclick="commitBulkAssets()" disabled>Import &amp; Post Bulk</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL PREVENTIVE MAINTENANCE -->
+  <div class="modal-backdrop" id="pmModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="pmModalTitle">Input Preventive Maintenance (PM)</h3>
+        <button class="btn-sm" onclick="closeModal('pmModal')">Tutup</button>
+      </div>
+      <form id="pmForm" onsubmit="savePm(event)">
+        <input type="hidden" id="pmEditId" />
+        <div class="form-grid">
+          <div>
+            <label>Pilih Aset *</label>
+            <select id="pmAsset" required onchange="autoFillPmItems()"></select>
+          </div>
+          <div>
+            <label>Tanggal Pelaksanaan PM *</label>
+            <input type="date" id="pmDate" required onchange="calcNextPmDate()" />
+          </div>
+          <div>
+            <label>Periode PM *</label>
+            <select id="pmFreq" required onchange="calcNextPmDate()">
+              <option value="Harian">Harian (+1 Hari)</option>
+              <option value="Mingguan">Mingguan (+7 Hari)</option>
+              <option value="Bulanan" selected>Bulanan (+1 Bulan)</option>
+              <option value="2 Bulanan">2 Bulanan (+2 Bulan)</option>
+              <option value="3 Bulanan">3 Bulanan (+3 Bulan)</option>
+              <option value="Semester">Semester (+6 Bulan)</option>
+              <option value="Tahunan">Tahunan (+1 Tahun)</option>
+            </select>
+          </div>
+          <div>
+            <label>PM Berikutnya (Otomatis)</label>
+            <input type="date" id="pmNextDate" required readonly style="background:#f0fdfa; font-weight:700; color:#0f766e;" />
+          </div>
+          <div>
+            <label>Teknisi Pelaksana *</label>
+            <input id="pmTech" required placeholder="Nama teknisi" />
+          </div>
+          <div>
+            <label>Status PM</label>
+            <select id="pmStatus">
+              <option value="Terjadwal">Terjadwal</option>
+              <option value="Selesai">Selesai</option>
+              <option value="Overdue">Overdue</option>
+            </select>
+          </div>
+        </div>
+        <div style="margin-top:12px;">
+          <label>Item Pekerjaan PM * <span style="font-weight:400; color:var(--muted);">(satu item per baris)</span></label>
+          <textarea id="pmItems" rows="5" required placeholder="Contoh:&#10;1. Bersihkan filter & strainer&#10;2. Cek tekanan refrigerant / arus listrik&#10;3. Cek kekencangan baut & terminasi"></textarea>
+        </div>
+        <div style="margin-top:10px;">
+          <label>Catatan / Temuan Lapangan</label>
+          <input id="pmNotes" placeholder="Opsional: kondisi normal / perlu ganti sparepart..." />
+        </div>
+        <div class="modal-foot">
+          <button type="button" onclick="closeModal('pmModal')">Batal</button>
+          <button type="submit" class="btn-primary">Simpan Jadwal PM</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL WORK ORDER -->
+  <div class="modal-backdrop" id="woModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>Buat Work Order</h3>
+        <button class="btn-sm" onclick="closeModal('woModal')">Tutup</button>
+      </div>
+      <form onsubmit="saveWo(event)">
+        <div class="form-grid">
+          <div><label>Tipe WO</label><select id="woType"><option>Preventive</option><option>Corrective</option><option>Emergency</option></select></div>
+          <div><label>Aset</label><select id="woAsset"></select></div>
+          <div><label>Prioritas</label><select id="woPrio"><option>Low</option><option selected>Medium</option><option>High</option><option>Critical</option></select></div>
+          <div><label>Teknisi</label><input id="woTech" required placeholder="Nama teknisi" /></div>
+          <div><label>Jadwal</label><input type="date" id="woDate" required /></div>
+          <div><label>Status</label><select id="woStatus"><option>Open</option><option>In Progress</option><option>Done</option></select></div>
+        </div>
+        <div style="margin-top:10px;"><label>Deskripsi Pekerjaan *</label><textarea id="woDesc" rows="3" required placeholder="Deskripsi pekerjaan..."></textarea></div>
+        <div class="modal-foot">
+          <button type="button" onclick="closeModal('woModal')">Batal</button>
+          <button type="submit" class="btn-primary">Simpan WO</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL K3 / PTW -->
+  <div class="modal-backdrop" id="k3Modal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>Formulir K3 / PTW / JSA / LOTO</h3>
+        <button class="btn-sm" onclick="closeModal('k3Modal')">Tutup</button>
+      </div>
+      <form onsubmit="saveK3(event)">
+        <div class="form-grid">
+          <div><label>Tanggal *</label><input type="date" id="k3Date" required /></div>
+          <div><label>Lokasi / Aset *</label><input id="k3Loc" required placeholder="Panel LVMDP / Chiller #1" /></div>
+          <div><label>Jenis Pekerjaan *</label><input id="k3Job" required placeholder="Maintenance Panel Tegangan Rendah" /></div>
+          <div><label>Pengawas K3 / SPV *</label><input id="k3Spv" required placeholder="Mohammad Abu Qosim" /></div>
+          <div><label>Status LOTO</label><select id="k3Loto"><option>Terpasang (Locked Out)</option><option>Tidak Diperlukan</option><option>Selesai / Dilepas</option></select></div>
+          <div><label>Status Izin (PTW)</label><select id="k3Status"><option>Aktif</option><option>Pending</option><option>Closed</option></select></div>
+        </div>
+        <label style="margin-top:12px;">Checklist Keselamatan (APD &amp; JSA):</label>
+        <div class="checklist-grid">
+          <label class="check-item"><input type="checkbox" class="k3-chk" value="Helm & Sepatu Safety" checked /> Helm &amp; Sepatu Safety</label>
+          <label class="check-item"><input type="checkbox" class="k3-chk" value="Sarung Tangan Isolasi" /> Sarung Tangan Isolasi</label>
+          <label class="check-item"><input type="checkbox" class="k3-chk" value="JSA & HIRADC Dibahas" checked /> JSA &amp; HIRADC Dibahas</label>
+          <label class="check-item"><input type="checkbox" class="k3-chk" value="Area Diberi Barikade" /> Area Diberi Barikade</label>
+          <label class="check-item"><input type="checkbox" class="k3-chk" value="Uji Nol Tegangan (LOTO)" /> Uji Nol Tegangan (LOTO)</label>
+          <label class="check-item"><input type="checkbox" class="k3-chk" value="APAR Siap di Lokasi" /> APAR Siap di Lokasi</label>
+        </div>
+        <div class="modal-foot">
+          <button type="button" onclick="closeModal('k3Modal')">Batal</button>
+          <button type="submit" class="btn-primary">Simpan PTW</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+
+  <input type="file" id="photoUploadInput" accept="image/*" capture="environment" style="display:none" onchange="handlePhotoFileSelected(event)" />
+
+  <!-- MODAL PREVIEW & UPLOAD FOTO -->
+  <div class="modal-backdrop" id="photoModal">
+    <div class="modal" style="max-width:600px;">
+      <div class="modal-head">
+        <h3 id="photoModalTitle">Foto Dokumentasi</h3>
+        <button class="btn-sm" onclick="closeModal('photoModal')">Tutup</button>
+      </div>
+      <div style="text-align:center; background:#f8fafc; border:1px dashed var(--border); border-radius:10px; padding:14px; min-height:180px; display:flex; align-items:center; justify-content:center;">
+        <img id="photoPreviewImg" src="" alt="Preview Foto" style="max-width:100%; max-height:360px; border-radius:8px; display:none;" />
+        <p id="photoEmptyMsg" style="color:var(--muted); font-size:13px;">Belum ada foto untuk item ini. Klik tombol di bawah untuk mengambil atau mengunggah foto.</p>
+      </div>
+      <div class="modal-foot" style="justify-content:space-between; flex-wrap:wrap;">
+        <div class="toolbar-group">
+          <button type="button" class="btn-soft" onclick="triggerPhotoUploadFromModal()">Upload / Ambil Foto</button>
+          <button type="button" class="btn-danger" id="btnRemovePhoto" onclick="removeCurrentPhoto()" style="display:none;">Hapus Foto</button>
+        </div>
+        <button type="button" class="btn-primary" onclick="closeModal('photoModal')">Selesai</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORAGE_KEY = "mep_care_cmms_v2";
+    const GAS_CFG_KEY = "mep_care_gas_cfg_v1";
+    const AUTH_SESSION_KEY = "mep_care_auth_session_v1";
+    const DEFAULT_USERS = [
+      { user: "dhxkediri", pass: "dhx123", name: "Admin", role: "Admin", isAdmin: true },
+      { user: "mekanikal", pass: "dhx123", name: "Tim Mekanikal", role: "Mekanikal", isAdmin: false },
+      { user: "elektrikal", pass: "dhx123", name: "Tim Elektrikal", role: "Elektrikal", isAdmin: false }
+    ];
+    const NON_ADMIN_ALLOWED_TABS = ["dashboard", "assets", "pm", "wo", "k3"];
+    const SAMPLE_DATA = {
+      assets: [
+        { id: "a1", code: "HVAC-CH-01", name: "Water Chiller #1", category: "HVAC", location: "Ruang Chiller B1", brand: "Daikin / EWAD", status: "Aktif", nextPm: "2027-01-10" },
+        { id: "a2", code: "HVAC-AC-02", name: "AC Inverter Split #2", category: "HVAC", location: "Ruang Kontrol", brand: "Daikin RZFC40DVM4", status: "Aktif", nextPm: "2027-01-15" },
+        { id: "a3", code: "EL-GEN-01", name: "Genset Emergency 500 kVA", category: "Electrical", location: "Power House", brand: "Cummins / Stamford", status: "Standby", nextPm: "2027-01-05" },
+        { id: "a4", code: "PL-PMP-01", name: "Booster Pump Air Bersih", category: "Plumbing", location: "Ruang Pompa", brand: "Grundfos", status: "Maintenance", nextPm: "2026-12-28" },
+        { id: "a5", code: "FF-HYD-01", name: "Fire Hydrant Electric Pump", category: "Fire Fighting", location: "Ruang Pompa Hydrant", brand: "Ebara", status: "Aktif", nextPm: "2027-01-20" },
+        { id: "a6", code: "ELV-CCTV-01", name: "NVR Server Terminal", category: "ELV/CCTV", location: "Ruang Server", brand: "Hikvision", status: "Aktif", nextPm: "2027-02-01" }
+      ],
+      workOrders: [
+        { id: "w1", no: "WO-2026-001", type: "Preventive", assetCode: "HVAC-CH-01", desc: "Pembersihan strainer, cek delta-T & tekanan refrigerant", priority: "High", tech: "Rudi S.", date: "2026-12-28", status: "Open" },
+        { id: "w2", no: "WO-2026-002", type: "Corrective", assetCode: "PL-PMP-01", desc: "Penggantian mechanical seal pompa booster", priority: "Critical", tech: "Andi P.", date: "2026-12-26", status: "In Progress" },
+        { id: "w3", no: "WO-2026-003", type: "Preventive", assetCode: "EL-GEN-01", desc: "Warming up mingguan, cek level oli & tegangan aki", priority: "Medium", tech: "Budi T.", date: "2026-12-30", status: "Done" }
+      ],
+      k3Logs: [
+        { id: "k1", no: "PTW-2026-001", date: "2026-12-25", loc: "Power House - Panel LVMDP", job: "Inspeksi Thermography & Kencangkan Terminasi", loto: "Terpasang (Locked Out)", checks: "Helm & Sepatu Safety, Sarung Tangan Isolasi, JSA & HIRADC Dibahas, Uji Nol Tegangan (LOTO)", spv: "Mohammad Abu Qosim", status: "Aktif" }
+      ],
+      pmLogs: [
+        { id: "pm1", no: "HVAC-CH-01", assetCode: "HVAC-CH-01", date: "2026-12-10", freq: "Bulanan", nextDate: "2027-01-10", items: "1. Bersihkan strainer & kondensor\n2. Cek delta-T air masuk/keluar\n3. Cek tekanan refrigerant & arus kompresor", tech: "Rudi S.", status: "Selesai", notes: "Tekanan dan ampere normal" },
+        { id: "pm2", no: "EL-GEN-01", assetCode: "EL-GEN-01", date: "2026-12-22", freq: "Mingguan", nextDate: "2026-12-29", items: "1. Warming up tanpa beban 15 menit\n2. Cek level oli, coolant & solar\n3. Cek tegangan baterai aki & panel AMF", tech: "Budi T.", status: "Terjadwal", notes: "" }
+      ]
+    };
+
+    window.__cmmsMem = window.__cmmsMem || {};
+    let db = loadDB();
+    let gasCfg = loadGasCfg();
+    let parsedBulkRows = [];
+    function safeGet(k) {
+      try { const v = localStorage.getItem(k); if (v !== null) return v; } catch (e) {}
+      return (window.__cmmsMem && Object.prototype.hasOwnProperty.call(window.__cmmsMem, k)) ? window.__cmmsMem[k] : null;
+    }
+    function safeSet(k, v) {
+      if (!window.__cmmsMem) window.__cmmsMem = {};
+      window.__cmmsMem[k] = String(v);
+      try { localStorage.setItem(k, String(v)); } catch (e) {}
+    }
+    function safeDel(k) {
+      if (window.__cmmsMem) delete window.__cmmsMem[k];
+      try { localStorage.removeItem(k); } catch (e) {}
+    }
+
+    const DEFAULT_SHARED_GAS_URL = "";
+    const SHARED_GAS_URL_KEY = "mep_care_shared_gas_url_v1";
+    function getEffectiveGasUrl(cfg) {
+      const fromCfg = (cfg && cfg.url) ? cfg.url.trim() : "";
+      if (fromCfg) return fromCfg;
+      const fromShared = (safeGet(SHARED_GAS_URL_KEY) || "").trim();
+      if (fromShared) return fromShared;
+      return (DEFAULT_SHARED_GAS_URL || "").trim();
+    }
+
+    function loadDB() {
+      try { const raw = safeGet(STORAGE_KEY); if (raw) { const parsed = JSON.parse(raw); if (!parsed.pmLogs) parsed.pmLogs = JSON.parse(JSON.stringify(SAMPLE_DATA.pmLogs)); return parsed; } } catch (e) {}
+      return JSON.parse(JSON.stringify(SAMPLE_DATA));
+    }
+    function saveDB() {
+      try { safeSet(STORAGE_KEY, JSON.stringify(db)); } catch (e) {}
+    }
+
+    function loadGasCfg() {
+      let base = { url: "", autoSync: true, pollSec: 5 };
+      try { const raw = safeGet(GAS_CFG_KEY); if (raw) base = { ...base, ...JSON.parse(raw) }; } catch (e) {}
+      const eff = getEffectiveGasUrl(base);
+      if (eff) base.url = eff;
+      return base;
+    }
+    function updateSyncIndicator() {
+      const dot = document.getElementById("syncDot");
+      const txt = document.getElementById("syncText");
+      if (gasCfg.url) {
+        dot.classList.add("online");
+        txt.textContent = "GAS: Terhubung";
+      } else {
+        dot.classList.remove("online");
+        txt.textContent = "Cloud: Menghubungkan...";
+      }
+      const inp = document.getElementById("gasUrlInput");
+      if (inp) inp.value = gasCfg.url || "";
+      const chk = document.getElementById("gasAutoSync");
+      if (chk) chk.checked = gasCfg.autoSync !== false;
+    }
+
+    function saveGasSettings() {
+      const url = document.getElementById("gasUrlInput").value.trim();
+      const autoSync = document.getElementById("gasAutoSync").checked;
+      gasCfg = { url, autoSync, pollSec: 5 };
+      safeSet(GAS_CFG_KEY, JSON.stringify(gasCfg));
+      if (url) safeSet(SHARED_GAS_URL_KEY, url);
+      else safeDel(SHARED_GAS_URL_KEY);
+      updateSyncIndicator();
+      if (url) { startAutoSyncLoop(); pullFromGas(false); }
+      toast(url ? "URL GAS disimpan untuk semua role." : "URL dikosongkan.");
+    }
+    function clearGasUrl() {
+      gasCfg = { url: "", autoSync: true, pollSec: 5 };
+      safeSet(GAS_CFG_KEY, JSON.stringify(gasCfg));
+      safeDel(SHARED_GAS_URL_KEY);
+      stopAutoSyncLoop();
+      updateSyncIndicator();
+      toast("Koneksi GAS diputuskan.");
+    }
+
+    async function postToGas(payload) {
+      if (!gasCfg.url) return false;
+      await fetch(gasCfg.url, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      });
+      return true;
+    }
+
+    let autoSyncTimer = null;
+    let lastRemoteSignature = "";
+    let isPulling = false;
+    function computeDbSignature(obj) {
+      const woSig = (obj.workOrders || []).map(w => `${w.id}:${w.status}:${w.photo ? 1 : 0}`).join("|");
+      const pmSig = (obj.pmLogs || []).map(p => `${p.id}:${p.status}:${p.nextDate}:${p.photo ? 1 : 0}`).join("|");
+      const k3Sig = (obj.k3Logs || []).map(k => `${k.id}:${k.status}:${k.photo ? 1 : 0}`).join("|");
+      const aSig = (obj.assets || []).map(a => `${a.id}:${a.status}:${a.nextPm}:${a.photo ? 1 : 0}`).join("|");
+      return `${aSig}#${woSig}#${pmSig}#${k3Sig}`;
+    }
+    async function pullFromGas(showToastMsg) {
+      const targetUrl = getEffectiveGasUrl(gasCfg);
+      if (targetUrl && !gasCfg.url) gasCfg.url = targetUrl;
+      if (!targetUrl) {
+        if (showToastMsg) toast("GAS belum terhubung. Hubungkan URL /exec di tab Koneksi Cloud (Supabase).");
+        return false;
+      }
+      if (isPulling) return false;
+      isPulling = true;
+      try {
+        const sep = targetUrl.includes("?") ? "&" : "?";
+        const res = await fetch(`${targetUrl}${sep}action=get_all&_t=${Date.now()}`, { method: "GET", cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        if (data && (Array.isArray(data.assets) || Array.isArray(data.workOrders) || Array.isArray(data.pmLogs) || Array.isArray(data.k3Logs))) {
+          function mergeCol(localArr, remoteArr) {
+            if (!Array.isArray(remoteArr)) return localArr || [];
+            if (!Array.isArray(localArr) || !localArr.length) return remoteArr;
+            const localMap = new Map(localArr.map(x => [String(x.id), x]));
+            const merged = remoteArr.map(rem => {
+              const loc = localMap.get(String(rem.id));
+              if (!loc) return rem;
+              const locTs = Number(loc.updatedAt || 0);
+              const remTs = Number(rem.updatedAt || 0);
+              if (locTs > remTs && (Date.now() - locTs) < 120000) return { ...rem, ...loc };
+              return rem;
+            });
+            localArr.forEach(loc => {
+              if (!merged.some(m => String(m.id) === String(loc.id))) {
+                const locTs = Number(loc.updatedAt || 0);
+                if (locTs > 0 && (Date.now() - locTs) < 120000) merged.unshift(loc);
+              }
+            });
+            return merged;
+          }
+          const nextDb = {
+            assets: (Array.isArray(data.assets) && data.assets.length) ? data.assets : db.assets,
+            pmLogs: mergeCol(db.pmLogs, data.pmLogs),
+            workOrders: mergeCol(db.workOrders, data.workOrders),
+            k3Logs: mergeCol(db.k3Logs, data.k3Logs)
+          };
+          const sig = computeDbSignature(nextDb);
+          const changed = sig !== lastRemoteSignature;
+          db = nextDb;
+          lastRemoteSignature = sig;
+          saveDB();
+          if (changed || showToastMsg) { renderDashboard(); renderAssets(); renderPm(); renderWo(); renderK3(); }
+          if (showToastMsg) toast("Data terbaru otomatis tersinkron!");
+          return true;
+        }
+      } catch (e) {
+        if (showToastMsg) toast("Gagal menarik data dari GAS. Pastikan doGet & akses Anyone sudah aktif.");
+      } finally { isPulling = false; }
+      return false;
+    }
+    function startAutoSyncLoop() {
+      stopAutoSyncLoop();
+      const targetUrl = getEffectiveGasUrl(gasCfg);
+      if (!targetUrl || gasCfg.autoSync === false) return;
+      autoSyncTimer = setInterval(() => {
+        if (!document.hidden && getCurrentSession()) pullFromGas(false);
+      }, 5000);
+    }
+    function stopAutoSyncLoop() {
+      if (autoSyncTimer) { clearInterval(autoSyncTimer); autoSyncTimer = null; }
+    }
+
+    async function syncAllToGas() {
+      if (!gasCfg.url) {
+        switchTab("settings");
+        toast("Isi URL /exec Google Apps Script dulu di sini.");
+        return;
+      }
+      try {
+        await postToGas({ action: "sync_all", assets: db.assets, pmLogs: db.pmLogs, workOrders: db.workOrders, k3Logs: db.k3Logs });
+        toast("Semua data dikirim ke Google Sheets!");
+      } catch (e) {
+        toast("Gagal mengirim ke Google Apps Script.");
+      }
+    }
+    function testAndSyncGas() { saveGasSettings(); syncAllToGas(); }
+
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2800);
+    }
+
+    function switchTab(name) {
+      const sess = getCurrentSession();
+      if (sess && !sess.isAdmin && !NON_ADMIN_ALLOWED_TABS.includes(name)) {
+        toast("Akses dibatasi khusus Admin.");
+        return;
+      }
+      document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+      document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
+      document.getElementById("tab-" + name).classList.add("active");
+      document.querySelector(`nav button[data-tab="${name}"]`).classList.add("active");
+      if (name === "dashboard") renderDashboard();
+      if (name === "assets") renderAssets();
+      if (name === "pm") renderPm();
+      if (name === "wo") renderWo();
+      if (name === "k3") renderK3();
+      if (name === "settings") updateSyncIndicator();
+    }
+
+    function statusBadge(st) {
+      if (["Aktif", "Done", "Closed", "Selesai"].includes(st)) return "b-ok";
+      if (["Maintenance", "In Progress", "Pending", "Standby"].includes(st)) return "b-warn";
+      if (["Rusak", "Critical", "Emergency", "Overdue"].includes(st)) return "b-danger";
+      return "b-info";
+    }
+
+    function renderDashboard() {
+      const totalAssets = db.assets.length;
+      const activeAssets = db.assets.filter(a => a.status === "Aktif").length;
+      const openWo = db.workOrders.filter(w => w.status !== "Done").length;
+      const activePtw = db.k3Logs.filter(k => k.status === "Aktif").length;
+
+      document.getElementById("dashStats").innerHTML = `
+        <div class="card"><div class="stat-label">Total Aset MEP</div><div class="stat-val">${totalAssets}</div><div class="stat-sub">${activeAssets} berstatus Aktif</div></div>
+        <div class="card"><div class="stat-label">Work Order Terbuka</div><div class="stat-val">${openWo}</div><div class="stat-sub">Dari total ${db.workOrders.length} WO</div></div>
+        <div class="card"><div class="stat-label">PTW / K3 Aktif</div><div class="stat-val">${activePtw}</div><div class="stat-sub">Izin kerja berjalan</div></div>
+        <div class="card"><div class="stat-label">Aset Perlu Perhatian</div><div class="stat-val">${db.assets.filter(a => a.status === "Rusak" || a.status === "Maintenance").length}</div><div class="stat-sub">Maintenance / Rusak</div></div>
+      `;
+
+      const counts = {};
+      db.assets.forEach(a => counts[a.category] = (counts[a.category] || 0) + 1);
+      const max = Math.max(1, ...Object.values(counts));
+      document.getElementById("assetCatBars").innerHTML = Object.entries(counts).map(([k, v]) => `
+        <div class="bar-row"><div class="bar-label"><span>${k}</span><strong>${v}</strong></div><div class="bar-bg"><div class="bar-fill" style="width:${Math.round((v/max)*100)}%"></div></div></div>
+      `).join("") || "<p style='color:var(--muted)'>Belum ada aset.</p>";
+
+      renderDashboardCharts();
+
+      const opens = db.workOrders.filter(w => w.status !== "Done").slice(0, 5);
+      document.getElementById("openWoList").innerHTML = opens.length ? opens.map(w => `
+        <div style="padding:8px 0; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; gap:8px;">
+          <div><strong>${w.no}</strong> <span class="badge ${statusBadge(w.priority)}">${w.priority}</span><div style="font-size:12px; color:var(--muted);">${w.assetCode} — ${w.desc}</div></div>
+          <span class="badge ${statusBadge(w.status)}">${w.status}</span>
+        </div>
+      `).join("") : "<p style='color:var(--muted)'>Tidak ada Work Order terbuka.</p>";
+    }
+
+    function renderDashboardCharts() {
+      // 1. Donut Chart: Status Aset
+      const statusDefs = [
+        { key: "Aktif", color: "#15803d" },
+        { key: "Standby", color: "#2563eb" },
+        { key: "Maintenance", color: "#d97706" },
+        { key: "Rusak", color: "#dc2626" }
+      ];
+      const assets = db.assets || [];
+      const totalA = assets.length;
+      const radius = 52;
+      const circ = 2 * Math.PI * radius;
+      let offset = 0;
+
+      const slices = statusDefs.map(d => {
+        const count = assets.filter(a => a.status === d.key).length;
+        const pct = totalA ? Math.round((count / totalA) * 100) : 0;
+        const len = totalA ? (count / totalA) * circ : 0;
+        const seg = count > 0
+          ? `<circle cx="70" cy="70" r="${radius}" fill="none" stroke="${d.color}" stroke-width="18" stroke-dasharray="${len.toFixed(1)} ${circ.toFixed(1)}" stroke-dashoffset="${(-offset).toFixed(1)}" transform="rotate(-90 70 70)" />`
+          : "";
+        offset += len;
+        return { ...d, count, pct, seg };
+      });
+
+      const donutSvg = `
+        <svg width="140" height="140" viewBox="0 0 140 140" style="flex-shrink:0;">
+          <circle cx="70" cy="70" r="${radius}" fill="none" stroke="#e2e8f0" stroke-width="18" />
+          ${slices.map(s => s.seg).join("")}
+          <text x="70" y="66" text-anchor="middle" font-size="22" font-weight="800" fill="#0f172a">${totalA}</text>
+          <text x="70" y="84" text-anchor="middle" font-size="11" font-weight="600" fill="#64748b">Aset</text>
+        </svg>
+      `;
+
+      const legendHtml = `
+        <div style="flex:1; min-width:150px; display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          ${slices.map(s => `
+            <div style="background:#f8fafc; border:1px solid var(--border); border-radius:8px; padding:8px 10px;">
+              <div style="display:flex; align-items:center; gap:6px; font-size:12px; color:#334155; font-weight:600;">
+                <span style="width:9px; height:9px; border-radius:50%; background:${s.color}; display:inline-block;"></span>
+                ${s.key}
+              </div>
+              <div style="font-size:16px; font-weight:800; color:#0f172a; margin-top:2px;">${s.count} <span style="font-size:11px; color:var(--muted); font-weight:600;">(${s.pct}%)</span></div>
+            </div>
+          `).join("")}
+        </div>
+      `;
+      const assetChartEl = document.getElementById("assetStatusChart");
+      if (assetChartEl) assetChartEl.innerHTML = donutSvg + legendHtml;
+
+      // 2. Bar Chart: PM & Work Order
+      const pms = db.pmLogs || [];
+      const wos = db.workOrders || [];
+      const pmSelesai = pms.filter(p => computeActualPmStatus(p.nextDate, p.status) === "Selesai").length;
+      const pmTerjadwal = pms.filter(p => computeActualPmStatus(p.nextDate, p.status) === "Terjadwal").length;
+      const pmOverdue = pms.filter(p => computeActualPmStatus(p.nextDate, p.status) === "Overdue").length;
+
+      const woOpen = wos.filter(w => w.status === "Open").length;
+      const woProg = wos.filter(w => w.status === "In Progress").length;
+      const woDone = wos.filter(w => w.status === "Done").length;
+
+      const bars = [
+        { label: "PM Selesai", val: pmSelesai, color: "#15803d" },
+        { label: "PM Terjadwal", val: pmTerjadwal, color: "#0f766e" },
+        { label: "PM Overdue", val: pmOverdue, color: "#dc2626" },
+        { label: "WO Open", val: woOpen, color: "#d97706" },
+        { label: "WO In Progress", val: woProg, color: "#2563eb" },
+        { label: "WO Done", val: woDone, color: "#16a34a" }
+      ];
+      const maxBar = Math.max(1, ...bars.map(b => b.val));
+
+      const pmWoEl = document.getElementById("pmWoChart");
+      if (pmWoEl) {
+        pmWoEl.innerHTML = bars.map(b => {
+          const pct = Math.round((b.val / maxBar) * 100);
+          return `
+            <div class="bar-row">
+              <div class="bar-label"><span>${b.label}</span><strong>${b.val}</strong></div>
+              <div class="bar-bg"><div class="bar-fill" style="width:${pct}%; background:${b.color};"></div></div>
+            </div>
+          `;
+        }).join("");
+      }
+    }
+
+    function syncCategoryOptions() {
+      const defaults = ["HVAC", "Electrical", "Plumbing", "Fire Fighting", "Elevator/Escalator", "ELV/CCTV"];
+      const catSet = new Set(defaults);
+      (db.assets || []).forEach(a => { if (a.category && String(a.category).trim()) catSet.add(String(a.category).trim()); });
+      const dl = document.getElementById("aCatList");
+      if (dl) {
+        dl.innerHTML = Array.from(catSet).sort().map(c => `<option value="${esc(c)}"></option>`).join("");
+      }
+      const flt = document.getElementById("assetCatFilter");
+      if (flt) {
+        const cur = flt.value;
+        flt.innerHTML = `<option value="">Semua Kategori</option>` +
+          Array.from(catSet).sort().map(c => `<option value="${esc(c)}"${c === cur ? " selected" : ""}>${esc(c)}</option>`).join("");
+      }
+    }
+
+    function renderAssets() {
+      syncCategoryOptions();
+      const q = document.getElementById("assetSearch").value.toLowerCase();
+      const cat = document.getElementById("assetCatFilter").value;
+      const st = document.getElementById("assetStatusFilter").value;
+      const rows = db.assets.filter(a => {
+        const matchQ = !q || [a.code, a.name, a.category, a.location, a.brand].join(" ").toLowerCase().includes(q);
+        return matchQ && (!cat || a.category === cat) && (!st || a.status === st);
+      });
+      const sess = getCurrentSession();
+      const isAdmin = !!(sess && sess.isAdmin);
+      document.getElementById("assetCountLabel").textContent = `${rows.length} aset ditampilkan`;
+      const chkAll = document.getElementById("chkAllAssets");
+      if (chkAll) { chkAll.checked = false; chkAll.disabled = !isAdmin; }
+      updateDeleteBtn();
+      document.getElementById("assetTableBody").innerHTML = rows.map(a => `
+        <tr>
+          <td>${isAdmin ? `<input type="checkbox" class="asset-chk" value="${a.id}" onchange="updateDeleteBtn()" style="width:auto" />` : "-"}</td>
+          <td><strong>${esc(a.code)}</strong></td><td>${esc(a.name)}</td>
+          <td><span class="badge b-gray">${esc(a.category)}</span></td><td>${esc(a.location)}</td>
+          <td>${esc(a.brand || "-")}</td><td><span class="badge ${statusBadge(a.status)}">${esc(a.status)}</span></td>
+          <td>${esc(a.nextPm || "-")}</td>
+          <td><button class="btn-sm ${a.photo ? 'btn-soft' : ''}" onclick="openPhotoModal('assets', '${a.id}')" title="Upload / Lihat Foto">${a.photo ? 'Foto (Ada)' : 'Foto'}</button> <button class="btn-sm" onclick="editAsset('${a.id}')">Edit</button>${isAdmin ? ` <button class="btn-sm btn-danger" onclick="deleteAsset('${a.id}')">Hapus</button>` : ""}</td>
+        </tr>
+      `).join("") || `<tr><td colspan="9" style="text-align:center;color:var(--muted);padding:20px;">Tidak ada data aset.</td></tr>`;
+    }
+
+    function toggleAllAssets(master) { document.querySelectorAll(".asset-chk").forEach(c => c.checked = master.checked); updateDeleteBtn(); }
+    function updateDeleteBtn() {
+      const n = document.querySelectorAll(".asset-chk:checked").length;
+      const btn = document.getElementById("btnDeleteSelected");
+      btn.style.display = n > 0 ? "inline-flex" : "none";
+      btn.textContent = `Hapus Terpilih (${n})`;
+    }
+    async function deleteAssetsFromSupabase(ids) {
+      if (!sbCfg || !sbCfg.url || !sbCfg.key || !ids.length) return;
+      const CHUNK = 100;
+      for (let i = 0; i < ids.length; i += CHUNK) {
+        const part = ids.slice(i, i + CHUNK).map(id => `"${String(id).replace(/"/g, "")}"`).join(",");
+        await sbFetchJson(`/rest/v1/cmms_assets?id=in.(${encodeURIComponent(part)})`, {
+          method: "DELETE",
+          headers: sbHeaders({ "Prefer": "return=minimal" })
+        });
+      }
+    }
+
+    function getFilteredAssets() {
+      const q = (document.getElementById("assetSearch").value || "").toLowerCase();
+      const cat = document.getElementById("assetCatFilter").value;
+      const st = document.getElementById("assetStatusFilter").value;
+      return db.assets.filter(a => {
+        const matchQ = !q || [a.code, a.name, a.category, a.location, a.brand].join(" ").toLowerCase().includes(q);
+        return matchQ && (!cat || a.category === cat) && (!st || a.status === st);
+      });
+    }
+
+    async function deleteSelectedAssets() {
+      if (!(getCurrentSession() || {}).isAdmin) { toast('Akses ditolak: hanya Admin yang dapat menghapus aset.'); return; }
+      const ids = Array.from(document.querySelectorAll(".asset-chk:checked")).map(c => c.value);
+      if (!ids.length) { toast("Centang minimal 1 aset terlebih dahulu."); return; }
+      if (!confirm(`Hapus ${ids.length} aset yang dicentang?`)) return;
+      const idSet = new Set(ids);
+      db.assets = db.assets.filter(a => !idSet.has(a.id));
+      saveDB(); renderAssets(); renderDashboard();
+      if (sbCfg && sbCfg.url && sbCfg.key && sbCfg.autoSync) {
+        try {
+          await deleteAssetsFromSupabase(ids);
+          syncSupabaseSnapshotToGas("delete_assets_selected", 600);
+          toast(`${ids.length} aset terpilih dihapus (lokal & Supabase).`);
+        } catch (err) {
+          toast(`Hapus lokal ok, gagal di Supabase: ${err.message}`);
+        }
+      } else {
+        toast(`${ids.length} aset terpilih dihapus (lokal).`);
+      }
+    }
+
+    async function deleteAllFilteredAssets() {
+      if (!(getCurrentSession() || {}).isAdmin) { toast('Akses ditolak: hanya Admin yang dapat menghapus aset.'); return; }
+      const targets = getFilteredAssets();
+      if (!targets.length) { toast("Tidak ada aset yang cocok untuk dihapus."); return; }
+      const isFiltered = targets.length !== db.assets.length;
+      const label = isFiltered ? `${targets.length} aset sesuai filter` : `SEMUA ${targets.length} aset`;
+      if (!confirm(`Hapus permanen ${label}?`)) return;
+      const typed = prompt('Ketik HAPUS untuk mengonfirmasi penghapusan massal:');
+      if (typed !== "HAPUS") { toast("Penghapusan massal dibatalkan."); return; }
+      const ids = targets.map(a => a.id);
+      const idSet = new Set(ids);
+      db.assets = db.assets.filter(a => !idSet.has(a.id));
+      saveDB(); renderAssets(); renderDashboard();
+      if (sbCfg && sbCfg.url && sbCfg.key && sbCfg.autoSync) {
+        try {
+          await deleteAssetsFromSupabase(ids);
+          syncSupabaseSnapshotToGas("delete_assets_bulk", 600);
+          toast(`${ids.length} aset dihapus massal (lokal & Supabase).`);
+        } catch (err) {
+          toast(`Hapus lokal ok, gagal di Supabase: ${err.message}`);
+        }
+      } else {
+        toast(`${ids.length} aset dihapus massal (lokal).`);
+      }
+    }
+
+    function openAssetModal(editObj) {
+      if (!editObj && !(getCurrentSession() || {}).isAdmin) { toast('Akses ditolak: hanya Admin yang dapat menambah aset baru.'); return; }
+      syncCategoryOptions();
+      document.getElementById("assetForm").reset();
+      document.getElementById("assetEditId").value = editObj ? editObj.id : "";
+      document.getElementById("assetModalTitle").textContent = editObj ? "Edit Aset" : "Tambah Aset Baru";
+      if (editObj) {
+        document.getElementById("aCode").value = editObj.code; document.getElementById("aName").value = editObj.name;
+        document.getElementById("aCat").value = editObj.category; document.getElementById("aLoc").value = editObj.location;
+        document.getElementById("aBrand").value = editObj.brand || ""; document.getElementById("aStatus").value = editObj.status;
+        document.getElementById("aNextPm").value = editObj.nextPm || "";
+      }
+      document.getElementById("assetModal").classList.add("open");
+    }
+    function editAsset(id) {
+      const a = db.assets.find(x => x.id === id); if (a) openAssetModal(a); }
+
+    function saveAsset(e) {
+      e.preventDefault();
+      const id = document.getElementById("assetEditId").value;
+      if (!id && !(getCurrentSession() || {}).isAdmin) { toast('Akses ditolak: hanya Admin yang dapat menambah aset baru.'); return; }
+      const obj = {
+        id: id || "a" + Date.now(), code: document.getElementById("aCode").value.trim(),
+        name: document.getElementById("aName").value.trim(), category: document.getElementById("aCat").value.trim(),
+        location: document.getElementById("aLoc").value.trim(), brand: document.getElementById("aBrand").value.trim(),
+        status: document.getElementById("aStatus").value, nextPm: document.getElementById("aNextPm").value
+      };
+      if (id) { const idx = db.assets.findIndex(x => x.id === id); if (idx >= 0) db.assets[idx] = obj; }
+      else { db.assets.unshift(obj); }
+      saveDB(); closeModal("assetModal"); renderAssets(); renderDashboard();
+      if (sbCfg.url && sbCfg.autoSync) {
+        postToGas(id ? { action: "sync_all", assets: db.assets, workOrders: db.workOrders, k3Logs: db.k3Logs } : { action: "bulk_assets", assets: [obj] });
+      }
+      toast(id ? "Aset diperbarui." : "Aset ditambahkan.");
+    }
+    async function deleteAsset(id) {
+      if (!(getCurrentSession() || {}).isAdmin) { toast('Akses ditolak: hanya Admin yang dapat menghapus aset.'); return; }
+      if (!confirm("Hapus aset ini?")) return;
+      db.assets = db.assets.filter(a => a.id !== id);
+      saveDB(); renderAssets(); renderDashboard();
+      if (sbCfg && sbCfg.url && sbCfg.key && sbCfg.autoSync) {
+        try {
+          await deleteAssetsFromSupabase([id]);
+          syncSupabaseSnapshotToGas("delete_asset", 600);
+          toast("Aset dihapus (lokal & Supabase).");
+        } catch (err) {
+          toast("Hapus lokal ok, gagal di Supabase: " + err.message);
+        }
+      } else {
+        toast("Aset dihapus.");
+      }
+    }
+
+    // --- BULK ASSET IMPORT ---
+    function openBulkModal() {
+      if (!(getCurrentSession() || {}).isAdmin) { toast('Akses ditolak: hanya Admin yang dapat menambah atau mengubah aset.'); return; }
+      document.getElementById("bulkTextarea").value = "";
+      parsedBulkRows = []; previewBulk();
+      document.getElementById("bulkModal").classList.add("open");
+    }
+    function fillBulkExample() {
+      document.getElementById("bulkTextarea").value = [
+        "kode,nama,kategori,lokasi,merk,status,tgl_pm",
+        "HVAC-AHU-01,AHU Terminal Lantai 1,HVAC,Ruang AHU 1,Trane,Aktif,2027-01-12",
+        "HVAC-FCU-04,FCU Gate 2,HVAC,Keberangkatan,Daikin,Aktif,2027-01-18",
+        "EL-TR-01,Trafo 1000 kVA,Electrical,Gardu Induk,Schneider,Aktif,2027-02-05",
+        "PL-STP-01,Pompa Transfer STP,Plumbing,Area Utility,Tsurumi,Maintenance,2027-01-03",
+        "ESC-01,Escalator Keberangkatan,Elevator/Escalator,Lobby Utama,Mitsubishi,Aktif,2027-01-22"
+      ].join("\n");
+      previewBulk();
+    }
+    function handleBulkFile(e) {
+      const file = e.target.files[0]; if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => { document.getElementById("bulkTextarea").value = ev.target.result; previewBulk(); };
+      reader.readAsText(file); e.target.value = "";
+    }
+    function detectDelimiter(line) {
+      if (line.includes("\t")) return "\t";
+      if ((line.match(/;/g) || []).length > (line.match(/,/g) || []).length) return ";";
+      return ",";
+    }
+    function splitCsvLine(line, delim) {
+      const result = []; let cur = "", inQ = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') inQ = !inQ;
+        else if (ch === delim && !inQ) { result.push(cur.trim()); cur = ""; }
+        else cur += ch;
+      }
+      result.push(cur.trim()); return result;
+    }
+    const MAX_BULK_ROWS = 5000;
+
+    const KNOWN_CATEGORIES = new Set([
+      "hvac", "electrical", "elektrikal", "plumbing", "fire fighting",
+      "elevator/escalator", "elevator", "escalator", "elv/cctv", "cctv", "mekanikal", "utilitas"
+    ]);
+
+    function normalizeCategoryLabel(val) {
+      const v = String(val || "").trim();
+      const low = v.toLowerCase();
+      if (low === "hvac") return "HVAC";
+      if (low === "electrical" || low === "elektrikal") return "Electrical";
+      if (low === "plumbing") return "Plumbing";
+      if (low === "fire fighting" || low === "firefighting") return "Fire Fighting";
+      if (low.includes("elevator") || low.includes("escalator")) return "Elevator/Escalator";
+      if (low.includes("elv") || low.includes("cctv")) return "ELV/CCTV";
+      return v || "HVAC";
+    }
+
+    function swapExistingAssetNameCat() {
+      if (!(getCurrentSession() || {}).isAdmin) { toast("Akses ditolak: hanya Admin yang dapat mengubah data aset."); return; }
+      if (!db.assets.length) { toast("Tidak ada data aset."); return; }
+      if (!confirm("Tukarkan isi Nama Aset dan Kategori pada seluruh aset tersimpan sekarang?")) return;
+      db.assets = db.assets.map(a => {
+        const oldName = a.name || "";
+        const oldCat = a.category || "";
+        return { ...a, name: oldCat, category: normalizeCategoryLabel(oldName) };
+      });
+      saveDB(); renderAssets(); renderDashboard();
+      if (sbCfg.url && sbCfg.autoSync) {
+        postToGas({ action: "sync_all", assets: db.assets, pmLogs: db.pmLogs, workOrders: db.workOrders, k3Logs: db.k3Logs });
+      }
+      toast("Nama Aset dan Kategori berhasil ditukar!");
+    }
+
+    function previewBulk() {
+      const raw = document.getElementById("bulkTextarea").value.trim();
+      const skipDup = document.getElementById("bulkSkipDup").checked;
+      const forceSwap = !!(document.getElementById("bulkSwapNameCat") && document.getElementById("bulkSwapNameCat").checked);
+      const tbody = document.getElementById("bulkPreviewBody");
+      const btn = document.getElementById("btnConfirmBulk");
+      parsedBulkRows = [];
+      if (!raw) { tbody.innerHTML = ""; document.getElementById("bulkSummary").textContent = "0 / 5000 baris siap import"; btn.disabled = true; return; }
+      const existingCodes = new Set(db.assets.map(a => a.code.toLowerCase()));
+      const seenInBatch = new Set();
+      const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const delim = detectDelimiter(lines[0]);
+      const html = []; let readyCount = 0; let truncated = 0;
+      const baseTs = Date.now();
+      let dataLineIdx = 0;
+
+      // Header mapping if present
+      let idxCode = 0, idxName = 1, idxCat = 2, idxLoc = 3, idxBrand = 4, idxStatus = 5, idxPm = 6;
+      const firstCols = splitCsvLine(lines[0], delim).map(c => c.toLowerCase());
+      const hasHeader = firstCols.some(c => ["kode","code","id-equipment","id","nama","name","equipment","kategori","sistem","cat","category"].includes(c));
+      let startRow = 0;
+      if (hasHeader) {
+        startRow = 1;
+        const findCol = (names, fallback) => {
+          const i = firstCols.findIndex(c => names.some(n => c.includes(n)));
+          return i >= 0 ? i : fallback;
+        };
+        idxCode = findCol(["kode", "code", "id-equipment", "id"], 0);
+        idxCat = findCol(["kategori", "category", "sistem", "cat"], -1);
+        idxName = findCol(["nama", "name", "equipment", "aset"], -1);
+        if (idxCat === -1 && idxName === -1) { idxName = 1; idxCat = 2; }
+        else if (idxCat === -1) { idxCat = idxName === 1 ? 2 : 1; }
+        else if (idxName === -1) { idxName = idxCat === 1 ? 2 : 1; }
+        idxLoc = findCol(["lokasi", "location", "zone"], 3);
+        idxBrand = findCol(["merk", "brand", "oem", "model"], 4);
+        idxStatus = findCol(["status"], 5);
+        idxPm = findCol(["tgl_pm", "nextpm", "planned_date", "pm"], 6);
+      }
+
+      let autoSwappedCount = 0;
+      for (let i = startRow; i < lines.length; i++) {
+        const cols = splitCsvLine(lines[i], delim);
+        if (dataLineIdx >= MAX_BULK_ROWS) { truncated++; continue; }
+        dataLineIdx++;
+        const code = cols[idxCode] || "";
+        let name = cols[idxName] || "";
+        let category = cols[idxCat] || "HVAC";
+        const location = cols[idxLoc] || "-";
+        const brand = cols[idxBrand] || "";
+        const status = cols[idxStatus] || "Aktif";
+        const nextPm = cols[idxPm] || "";
+
+        // Auto-detect reversed name & category when no explicit header swapped them
+        const nameIsCat = KNOWN_CATEGORIES.has(name.trim().toLowerCase());
+        const catLooksLikeEquip = !KNOWN_CATEGORIES.has(category.trim().toLowerCase()) && category.trim().length > 14;
+        if (forceSwap || (!hasHeader && nameIsCat && catLooksLikeEquip)) {
+          const tmp = name;
+          name = category;
+          category = tmp;
+          autoSwappedCount++;
+        }
+        category = normalizeCategoryLabel(category);
+
+        const codeLow = code.toLowerCase();
+        let note = autoSwappedCount > 0 && !forceSwap ? "Siap (auto-tukar)" : "Siap";
+        let cls = "b-ok", valid = true;
+        if (!code || !name) { note = "Wajib isi Kode & Nama"; cls = "b-danger"; valid = false; }
+        else if (skipDup && (existingCodes.has(codeLow) || seenInBatch.has(codeLow))) { note = "Duplikat (dilewati)"; cls = "b-warn"; valid = false; }
+        if (valid) {
+          seenInBatch.add(codeLow);
+          parsedBulkRows.push({ id: "a" + baseTs + "_" + dataLineIdx, code, name, category, location, brand, status, nextPm });
+          readyCount++;
+        }
+        if (html.length < 100) {
+          html.push(`<tr><td>${esc(code)}</td><td>${esc(name)}</td><td>${esc(category)}</td><td>${esc(location)}</td><td>${esc(brand)}</td><td>${esc(status)}</td><td>${esc(nextPm)}</td><td><span class="badge ${cls}">${note}</span></td></tr>`);
+        }
+      }
+      if (dataLineIdx > 100) {
+        html.push(`<tr><td colspan="8" style="text-align:center;color:var(--muted);font-weight:600;">... preview dibatasi 100 baris pertama agar ringan (total diproses: ${dataLineIdx} baris) ...</td></tr>`);
+      }
+      tbody.innerHTML = html.join("");
+      const truncNote = truncated > 0 ? ` (${truncated} baris melebihi batas 5000 dilewati)` : "";
+      const swapNote = (!forceSwap && autoSwappedCount > 0) ? ` • ${autoSwappedCount} baris otomatis diperbaiki` : "";
+      document.getElementById("bulkSummary").textContent = `${readyCount} / ${MAX_BULK_ROWS} baris siap import${swapNote}${truncNote}`;
+      btn.disabled = readyCount === 0;
+    }
+
+    async function commitBulkAssets() {
+      if (!(getCurrentSession() || {}).isAdmin) { toast('Akses ditolak: hanya Admin yang dapat menambah atau mengubah aset.'); return; }
+      if (!parsedBulkRows.length) return;
+      const rowsToInsert = [...parsedBulkRows];
+      const count = rowsToInsert.length;
+      const btn = document.getElementById("btnConfirmBulk");
+      btn.disabled = true;
+      btn.textContent = "Menyimpan...";
+
+      db.assets = [...rowsToInsert, ...db.assets];
+      saveDB();
+      closeModal("bulkModal");
+      renderAssets();
+      renderDashboard();
+      btn.textContent = "Import & Post Bulk";
+
+      if (sbCfg.url && sbCfg.autoSync) {
+        const CHUNK_SIZE = 250;
+        let sent = 0;
+        try {
+          for (let i = 0; i < rowsToInsert.length; i += CHUNK_SIZE) {
+            const chunk = rowsToInsert.slice(i, i + CHUNK_SIZE);
+            await postToGas({ action: "bulk_assets", assets: chunk });
+            sent += chunk.length;
+            if (rowsToInsert.length > CHUNK_SIZE) {
+              toast(`Mengirim ke Cloud: ${sent}/${count} aset...`);
+            }
+          }
+          toast(`Selesai! ${count} aset tersimpan & terkirim ke Supabase.`);
+        } catch (e) {
+          toast(`Import ${count} aset (tersimpan lokal, terkirim ${sent}/${count} ke Cloud).`);
+        }
+      } else {
+        toast(`Berhasil import ${count} aset sekaligus (lokal).`);
+      }
+    }
+
+    function downloadBulkTemplate() {
+      const csv = "kode,nama,kategori,lokasi,merk,status,tgl_pm\nAC-CH-02,Water Chiller #2,HVAC,Ruang Chiller B1,Daikin,Aktif,2027-01-15\nEL-PNL-01,Panel MDP Utama,Electrical,Power House,Schneider,Aktif,2027-02-01\n";
+      downloadFile(csv, "template-bulk-aset-dhx-kediri.csv", "text/csv;charset=utf-8;");
+    }
+
+    // --- PREVENTIVE MAINTENANCE (PM) ---
+    const PM_DEFAULT_ITEMS = {
+      "HVAC": "1. Bersihkan filter udara & coil evaporator/kondensor\n2. Cek tekanan refrigerant & arus listrik kompresor\n3. Cek saluran drainase kondensat & bunyi fan",
+      "Electrical": "1. Inspeksi visual & thermography panel/terminasi\n2. Kencangkan baut busbar & cek indikator meter\n3. Cek grounding, MCB/MCCB & fungsi proteksi",
+      "Plumbing": "1. Cek kebocoran pipa, valve & mechanical seal pompa\n2. Cek tekanan gauge, ampere motor & bunyi bearing\n3. Uji fungsi otomatis float switch / pressure switch",
+      "Fire Fighting": "1. Cek tekanan pressure gauge hydrant & sprinkler\n2. Test running pompa jockey / electric / diesel\n3. Cek kondisi fisik APAR, selang & nozzle",
+      "Elevator/Escalator": "1. Cek kebersihan rail, door track & sensor keselamatan\n2. Cek kehalusan gerak, suara motor & rem\n3. Uji tombol emergency, intercom & ARD",
+      "ELV/CCTV": "1. Cek tampilan & status rekaman seluruh kamera\n2. Cek kapasitas harddisk NVR/DVR & suhu rack\n3. Bersihkan lensa kamera & cek koneksi kabel"
+    };
+
+    function addPeriod(dateStr, freq) {
+      if (!dateStr) return "";
+      const parts = dateStr.split("-").map(Number);
+      const d = new Date(parts[0], parts[1] - 1, parts[2]);
+      if (freq === "Harian") d.setDate(d.getDate() + 1);
+      else if (freq === "Mingguan") d.setDate(d.getDate() + 7);
+      else if (freq === "Bulanan") d.setMonth(d.getMonth() + 1);
+      else if (freq === "2 Bulanan") d.setMonth(d.getMonth() + 2);
+      else if (freq === "Triwulan" || freq === "3 Bulanan") d.setMonth(d.getMonth() + 3);
+      else if (freq === "Semester") d.setMonth(d.getMonth() + 6);
+      else if (freq === "Tahunan") d.setFullYear(d.getFullYear() + 1);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function calcNextPmDate() {
+      const dt = document.getElementById("pmDate").value;
+      const freq = document.getElementById("pmFreq").value;
+      document.getElementById("pmNextDate").value = addPeriod(dt, freq);
+    }
+
+    function autoFillPmItems() {
+      const code = document.getElementById("pmAsset").value;
+      const itemsEl = document.getElementById("pmItems");
+      if (itemsEl.value.trim()) return;
+      const asset = db.assets.find(a => a.code === code);
+      if (asset && PM_DEFAULT_ITEMS[asset.category]) {
+        itemsEl.value = PM_DEFAULT_ITEMS[asset.category];
+      }
+    }
+
+
+    function computeActualPmStatus(nextDate, currentStatus) {
+      if (currentStatus === "Selesai") return "Selesai";
+      if (!nextDate) return currentStatus || "Terjadwal";
+      const today = new Date().toISOString().slice(0, 10);
+      return nextDate < today ? "Overdue" : "Terjadwal";
+    }
+
+    function inferAssetPmFreq(asset) {
+      const txt = `${asset.code || ""} ${asset.name || ""} ${asset.category || ""}`.toLowerCase();
+      if (txt.includes("chiller")) return "Harian";
+      if (txt.includes("genset") || txt.includes("pompa") || txt.includes("pump") || txt.includes("sumpit")) return "Mingguan";
+      if (txt.includes("eskalator") || txt.includes("escalator") || txt.includes("lift")) return "Bulanan";
+      if (txt.includes("hvac") || txt.includes("ahu") || txt.includes("fcu") || txt.includes("ac")) return "Triwulan";
+      return "Bulanan";
+    }
+
+    function generateAutoPmFromActual() {
+      const sess = getCurrentSession();
+      if (sess && !sess.isAdmin) {
+        toast("Akses ditolak: hanya Admin yang dapat generate jadwal PM otomatis.");
+        return;
+      }
+      if (!db.pmLogs) db.pmLogs = [];
+      const today = new Date().toISOString().slice(0, 10);
+      let created = 0;
+      let updated = 0;
+
+      db.assets.forEach((asset, idx) => {
+        const logsForAsset = db.pmLogs
+          .filter(p => p.assetCode === asset.code)
+          .sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+
+        if (logsForAsset.length > 0) {
+          const latest = logsForAsset[0];
+          const expectedNext = addPeriod(latest.date, latest.freq || "Bulanan");
+          if (expectedNext && latest.nextDate !== expectedNext) {
+            latest.nextDate = expectedNext;
+            updated++;
+          }
+          latest.status = computeActualPmStatus(latest.nextDate, latest.status);
+          if (latest.nextDate) asset.nextPm = latest.nextDate;
+          return;
+        }
+
+        const freq = inferAssetPmFreq(asset);
+        const actualDate = asset.nextPm ? addPeriod(asset.nextPm, "-" + freq) || today : today;
+        // Fallback safe actualDate if asset.nextPm exists
+        let baseDate = today;
+        if (asset.nextPm) {
+          const parts = asset.nextPm.split("-").map(Number);
+          const d = new Date(parts[0], parts[1] - 1, parts[2]);
+          if (freq === "Harian") d.setDate(d.getDate() - 1);
+          else if (freq === "Mingguan") d.setDate(d.getDate() - 7);
+          else if (freq === "Bulanan") d.setMonth(d.getMonth() - 1);
+          else if (freq === "Triwulan") d.setMonth(d.getMonth() - 3);
+          else if (freq === "Semester") d.setMonth(d.getMonth() - 6);
+          else if (freq === "Tahunan") d.setFullYear(d.getFullYear() - 1);
+          baseDate = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+        }
+        const nextDate = addPeriod(baseDate, freq);
+        const num = String(db.pmLogs.length + 1 + idx).padStart(3, "0");
+        db.pmLogs.unshift({
+          id: "pm" + Date.now() + "_" + idx,
+          no: asset.code,
+          assetCode: asset.code,
+          date: baseDate,
+          freq,
+          nextDate,
+          items: PM_DEFAULT_ITEMS[asset.category] || "1. Inspeksi visual & fungsi unit\n2. Cek kelistrikan & kebersihan",
+          tech: "Auto-Schedule",
+          status: computeActualPmStatus(nextDate, "Terjadwal"),
+          notes: "Dibuat otomatis dari tanggal aktual aset"
+        });
+        asset.nextPm = nextDate;
+        created++;
+      });
+
+      saveDB();
+      renderPm();
+      renderAssets();
+      renderDashboard();
+      if (sbCfg.url && sbCfg.autoSync) {
+        postToGas({ action: "sync_all", assets: db.assets, pmLogs: db.pmLogs, workOrders: db.workOrders, k3Logs: db.k3Logs });
+      }
+      toast(`PM otomatis selesai: ${created} jadwal baru, ${updated} jadwal diperbarui.`);
+    }
+
+    function renderPm() {
+      const q = document.getElementById("pmSearch").value.toLowerCase();
+      const freqF = document.getElementById("pmFreqFilter").value;
+      const stF = document.getElementById("pmStatusFilter").value;
+      const rows = (db.pmLogs || []).filter(p => {
+        const assetObj = db.assets.find(a => a.code === (p.assetCode || p.no));
+        const assetName = assetObj ? assetObj.name : "";
+        const matchQ = !q || [p.no, p.assetCode, assetName, p.items, p.tech, p.notes].join(" ").toLowerCase().includes(q);
+        return matchQ && (!freqF || p.freq === freqF) && (!stF || p.status === stF);
+      });
+      const sess = getCurrentSession();
+      const isAdmin = !!(sess && sess.isAdmin);
+      rows.forEach(p => { p.status = computeActualPmStatus(p.nextDate, p.status); });
+      document.getElementById("pmTableBody").innerHTML = rows.map(p => {
+        const assetObj = db.assets.find(a => a.code === (p.assetCode || p.no));
+        const assetName = assetObj ? assetObj.name : "";
+        const itemsHtml = esc(p.items || "").replace(/\n/g, "<br>");
+        return `<tr>
+          <td><strong>${esc(p.no || p.assetCode)}</strong>${assetName ? `<div style="font-size:11px;color:var(--muted);">${esc(assetName)}</div>` : ""}</td>
+          <td>${esc(p.date)}</td>
+          <td><span class="badge b-info">${esc(p.freq)}</span></td>
+          <td><strong style="color:var(--primary);">${esc(p.nextDate)}</strong></td>
+          <td style="font-size:12px; max-width:260px;">${itemsHtml}${p.notes ? `<div style="color:var(--muted);margin-top:4px;"><em>Catatan: ${esc(p.notes)}</em></div>` : ""}</td>
+          <td>${esc(p.tech)}</td>
+          <td>
+            <select style="width:auto;padding:3px 6px;font-size:12px;" onchange="changePmStatus('${p.id}', this.value)">
+              <option ${p.status==='Terjadwal'?'selected':''}>Terjadwal</option>
+              <option ${p.status==='Selesai'?'selected':''}>Selesai</option>
+              <option ${p.status==='Overdue'?'selected':''}>Overdue</option>
+            </select>
+          </td>
+          <td>
+            <button class="btn-sm ${p.photo ? 'btn-soft' : ''}" onclick="openPhotoModal('pmLogs', '${p.id}')" title="Upload / Lihat Foto">${p.photo ? 'Foto (Ada)' : 'Foto'}</button>
+            <button class="btn-sm" onclick="editPm('${p.id}')">Edit</button>
+            ${isAdmin ? `<button class="btn-sm btn-danger" onclick="deletePm('${p.id}')">Hapus</button>` : ""}
+          </td>
+        </tr>`;
+      }).join("") || `<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:20px;">Belum ada jadwal Preventive Maintenance.</td></tr>`;
+    }
+
+    function openPmModal(editObj) {
+      const sess = getCurrentSession();
+      if (!editObj && sess && !sess.isAdmin) { toast('Akses ditolak: jadwal Preventive Maintenance baru diatur oleh Admin.'); return; }
+      const sel = document.getElementById("pmAsset");
+      if (!db.assets || !db.assets.length) {
+        toast("Belum ada data aset. Tambah aset dulu di Manajemen Aset.");
+        return;
+      }
+      sel.innerHTML = db.assets.map(a => `<option value="${esc(a.code)}">${esc(a.code)} — ${esc(a.name)}</option>`).join("");
+      document.getElementById("pmForm").reset();
+      document.getElementById("pmEditId").value = editObj ? editObj.id : "";
+      document.getElementById("pmModalTitle").textContent = editObj ? "Edit Preventive Maintenance" : "Input Preventive Maintenance (PM)";
+      if (editObj) {
+        sel.value = editObj.assetCode;
+        document.getElementById("pmDate").value = editObj.date;
+        document.getElementById("pmFreq").value = editObj.freq;
+        document.getElementById("pmNextDate").value = editObj.nextDate;
+        document.getElementById("pmTech").value = editObj.tech;
+        document.getElementById("pmStatus").value = editObj.status;
+        document.getElementById("pmItems").value = editObj.items || "";
+        document.getElementById("pmNotes").value = editObj.notes || "";
+      } else {
+        document.getElementById("pmDate").value = new Date().toISOString().slice(0, 10);
+        document.getElementById("pmFreq").value = "Bulanan";
+        calcNextPmDate();
+        autoFillPmItems();
+      }
+      document.getElementById("pmModal").classList.add("open");
+    }
+
+    function editPm(id) {
+      const p = (db.pmLogs || []).find(x => x.id === id);
+      if (p) openPmModal(p);
+    }
+
+    function savePm(e) {
+      e.preventDefault();
+      if (!db.pmLogs) db.pmLogs = [];
+      const id = document.getElementById("pmEditId").value;
+      if (!id && !(getCurrentSession() || {}).isAdmin) { toast('Akses ditolak: jadwal Preventive Maintenance baru diatur oleh Admin.'); return; }
+      const assetCode = document.getElementById("pmAsset").value;
+      const date = document.getElementById("pmDate").value;
+      const freq = document.getElementById("pmFreq").value;
+      const nextDate = addPeriod(date, freq);
+      const num = String(db.pmLogs.length + 1).padStart(3, "0");
+      const existing = id ? db.pmLogs.find(x => x.id === id) : null;
+      const obj = {
+        id: id || "pm" + Date.now(),
+        no: assetCode,
+        assetCode,
+        date,
+        freq,
+        nextDate,
+        items: document.getElementById("pmItems").value.trim(),
+        tech: document.getElementById("pmTech").value.trim(),
+        status: document.getElementById("pmStatus").value,
+        notes: document.getElementById("pmNotes").value.trim()
+      };
+      if (id) {
+        const idx = db.pmLogs.findIndex(x => x.id === id);
+        if (idx >= 0) db.pmLogs[idx] = obj;
+      } else {
+        db.pmLogs.unshift(obj);
+      }
+      // Sinkronkan juga kolom Tgl PM Berikutnya di tabel Aset
+      const asset = db.assets.find(a => a.code === assetCode);
+      if (asset) asset.nextPm = nextDate;
+
+      saveDB();
+      closeModal("pmModal");
+      renderPm();
+      renderAssets();
+      renderDashboard();
+      if (sbCfg.url && sbCfg.autoSync) {
+        postToGas({ action: "sync_all", assets: db.assets, pmLogs: db.pmLogs, workOrders: db.workOrders, k3Logs: db.k3Logs });
+      }
+      toast(`PM disimpan! PM berikutnya otomatis: ${nextDate}`);
+    }
+
+    function changePmStatus(id, st) {
+      const p = (db.pmLogs || []).find(x => x.id === id);
+      if (!p) return;
+      p.status = st;
+      if (st === "Selesai") {
+        // Auto-schedule siklus PM berikutnya berdasarkan periode
+        const nextBase = p.nextDate || addPeriod(p.date || new Date().toISOString().slice(0, 10), p.freq || "Bulanan");
+        const nextDue = addPeriod(nextBase, p.freq || "Bulanan");
+        const alreadyScheduled = (db.pmLogs || []).some(x => x.assetCode === p.assetCode && x.date === nextBase && x.status !== "Selesai");
+        if (!alreadyScheduled) {
+          db.pmLogs.unshift({
+            id: "pm" + Date.now(),
+            no: p.assetCode,
+            assetCode: p.assetCode,
+            date: nextBase,
+            freq: p.freq || "Bulanan",
+            nextDate: nextDue,
+            items: p.items || "",
+            tech: p.tech || "Auto-Schedule",
+            status: computeActualPmStatus(nextDue, "Terjadwal"),
+            notes: "Auto-schedule otomatis dari periode " + (p.freq || "Bulanan")
+          });
+          const asset = db.assets.find(a => a.code === p.assetCode);
+          if (asset) asset.nextPm = nextDue;
+        }
+      }
+      saveDB();
+      renderPm();
+      renderAssets();
+      renderDashboard();
+      if (sbCfg.url && sbCfg.autoSync) {
+        postToGas({ action: "sync_all", assets: db.assets, pmLogs: db.pmLogs, workOrders: db.workOrders, k3Logs: db.k3Logs });
+      }
+      toast(st === "Selesai" ? "PM selesai! Jadwal PM berikutnya otomatis dibuat." : "Status PM diperbarui.");
+    }
+
+    function deletePm(id) {
+      if (!(getCurrentSession() || {}).isAdmin) { toast('Akses ditolak: jadwal Preventive Maintenance diatur oleh Admin.'); return; }
+      if (!confirm("Hapus jadwal Preventive Maintenance ini?")) return;
+      db.pmLogs = (db.pmLogs || []).filter(p => p.id !== id);
+      saveDB();
+      renderPm();
+      if (sbCfg.url && sbCfg.autoSync) {
+        postToGas({ action: "sync_all", assets: db.assets, pmLogs: db.pmLogs, workOrders: db.workOrders, k3Logs: db.k3Logs });
+      }
+      toast("Jadwal PM dihapus.");
+    }
+
+    function exportPmCSV() {
+      downloadFile(
+        toCSV(
+          ["no_pm_kode_aset","nama_aset","tgl_pm","periode","pm_berikutnya","item_pekerjaan","teknisi","status","catatan"],
+          (db.pmLogs || []).map(p => { const code = p.no || p.assetCode; const a = db.assets.find(x => x.code === code); return [code, a ? a.name : "", p.date, p.freq, p.nextDate, p.items.replace(/\n/g, " | "), p.tech, p.status, p.notes]; })
+        ),
+        "dhx-kediri-preventive-maintenance.csv",
+        "text/csv;charset=utf-8;"
+      );
+    }
+
+    // --- WORK ORDER ---
+    function renderWo() {
+      const typeF = document.getElementById("woTypeFilter").value;
+      const stF = document.getElementById("woStatusFilter").value;
+      const rows = db.workOrders.filter(w => (!typeF || w.type === typeF) && (!stF || w.status === stF));
+      document.getElementById("woTableBody").innerHTML = rows.map(w => `
+        <tr>
+          <td><strong>${esc(w.no)}</strong></td><td><span class="badge ${statusBadge(w.type)}">${esc(w.type)}</span></td>
+          <td>${esc(w.assetCode)}</td><td>${esc(w.desc)}</td><td><span class="badge ${statusBadge(w.priority)}">${esc(w.priority)}</span></td>
+          <td>${esc(w.tech)}</td><td>${esc(w.date)}</td>
+          <td><select style="width:auto;padding:3px 6px;font-size:12px;" onchange="changeWoStatus('${w.id}', this.value)">
+            <option ${w.status==='Open'?'selected':''}>Open</option><option ${w.status==='In Progress'?'selected':''}>In Progress</option><option ${w.status==='Done'?'selected':''}>Done</option>
+          </select></td>
+          <td><button class="btn-sm ${w.photo ? 'btn-soft' : ''}" onclick="openPhotoModal('workOrders', '${w.id}')" title="Upload / Lihat Foto">${w.photo ? 'Foto (Ada)' : 'Foto'}</button> <button class="btn-sm btn-danger" onclick="deleteWo('${w.id}')">Hapus</button></td>
+        </tr>
+      `).join("") || `<tr><td colspan="9" style="text-align:center;color:var(--muted);padding:20px;">Belum ada Work Order.</td></tr>`;
+    }
+    function openWoModal() {
+      document.getElementById("woAsset").innerHTML = db.assets.map(a => `<option value="${esc(a.code)}">${esc(a.code)} — ${esc(a.name)}</option>`).join("");
+      document.getElementById("woDate").value = new Date().toISOString().slice(0, 10);
+      document.getElementById("woModal").classList.add("open");
+    }
+    function saveWo(e) {
+      e.preventDefault();
+      const num = String(db.workOrders.length + 1).padStart(3, "0");
+      db.workOrders.unshift({
+        id: "w" + Date.now(), no: `WO-2026-${num}`, type: document.getElementById("woType").value,
+        assetCode: document.getElementById("woAsset").value, desc: document.getElementById("woDesc").value.trim(),
+        priority: document.getElementById("woPrio").value, tech: document.getElementById("woTech").value.trim(),
+        date: document.getElementById("woDate").value, status: document.getElementById("woStatus").value
+      });
+      saveDB(); closeModal("woModal"); renderWo(); renderDashboard();
+      if (sbCfg.url && sbCfg.autoSync) postToGas({ action: "sync_all", assets: db.assets, pmLogs: db.pmLogs, workOrders: db.workOrders, k3Logs: db.k3Logs });
+      toast("Work Order dibuat.");
+    }
+    function changeWoStatus(id, st) {
+      const w = db.workOrders.find(x => x.id === id);
+      if (w) { w.status = st; saveDB(); renderDashboard(); if (sbCfg.url && sbCfg.autoSync) postToGas({ action: "sync_all", assets: db.assets, pmLogs: db.pmLogs, workOrders: db.workOrders, k3Logs: db.k3Logs }); toast("Status WO diperbarui."); }
+    }
+    function deleteWo(id) {
+      if (!confirm("Hapus Work Order ini?")) return;
+      db.workOrders = db.workOrders.filter(x => x.id !== id);
+      saveDB(); renderWo(); renderDashboard();
+      if (sbCfg.url && sbCfg.autoSync) postToGas({ action: "sync_all", assets: db.assets, pmLogs: db.pmLogs, workOrders: db.workOrders, k3Logs: db.k3Logs });
+      toast("Work Order dihapus.");
+    }
+
+    // --- K3 / PTW ---
+    function renderK3() {
+      document.getElementById("k3TableBody").innerHTML = db.k3Logs.map(k => `
+        <tr>
+          <td><strong>${esc(k.no)}</strong></td><td>${esc(k.date)}</td><td>${esc(k.loc)}</td><td>${esc(k.job)}</td>
+          <td>${esc(k.loto)}</td><td style="font-size:11px;max-width:220px;">${esc(k.checks)}</td><td>${esc(k.spv)}</td>
+          <td><span class="badge ${statusBadge(k.status)}">${esc(k.status)}</span></td>
+          <td><button class="btn-sm ${k.photo ? 'btn-soft' : ''}" onclick="openPhotoModal('k3Logs', '${k.id}')" title="Upload / Lihat Foto">${k.photo ? 'Foto (Ada)' : 'Foto'}</button> <button class="btn-sm btn-danger" onclick="deleteK3('${k.id}')">Hapus</button></td>
+        </tr>
+      `).join("") || `<tr><td colspan="9" style="text-align:center;color:var(--muted);padding:20px;">Belum ada formulir K3 / PTW.</td></tr>`;
+    }
+    function openK3Modal() { document.getElementById("k3Date").value = new Date().toISOString().slice(0, 10); document.getElementById("k3Modal").classList.add("open"); }
+    function saveK3(e) {
+      e.preventDefault();
+      const num = String(db.k3Logs.length + 1).padStart(3, "0");
+      const checks = Array.from(document.querySelectorAll(".k3-chk:checked")).map(c => c.value).join(", ");
+      db.k3Logs.unshift({
+        id: "k" + Date.now(), no: `PTW-2026-${num}`, date: document.getElementById("k3Date").value,
+        loc: document.getElementById("k3Loc").value.trim(), job: document.getElementById("k3Job").value.trim(),
+        loto: document.getElementById("k3Loto").value, checks: checks || "-",
+        spv: document.getElementById("k3Spv").value.trim(), status: document.getElementById("k3Status").value
+      });
+      saveDB(); closeModal("k3Modal"); renderK3(); renderDashboard();
+      if (sbCfg.url && sbCfg.autoSync) postToGas({ action: "sync_all", assets: db.assets, pmLogs: db.pmLogs, workOrders: db.workOrders, k3Logs: db.k3Logs });
+      toast("Formulir PTW/K3 disimpan.");
+    }
+    function deleteK3(id) {
+      if (!confirm("Hapus catatan K3 ini?")) return;
+      db.k3Logs = db.k3Logs.filter(x => x.id !== id);
+      saveDB(); renderK3(); renderDashboard();
+      if (sbCfg.url && sbCfg.autoSync) postToGas({ action: "sync_all", assets: db.assets, pmLogs: db.pmLogs, workOrders: db.workOrders, k3Logs: db.k3Logs });
+      toast("Catatan K3 dihapus.");
+    }
+
+    // --- EXPORTS ---
+    function toCSV(headers, rows) {
+      const escCsv = v => `"${String(v || "").replace(/"/g, '""')}"`;
+      return [headers.join(","), ...rows.map(r => r.map(escCsv).join(","))].join("\n");
+    }
+    function downloadFile(content, filename, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a"); a.href = url; a.download = filename; a.click(); URL.revokeObjectURL(url);
+    }
+    function exportAssetsCSV() { downloadFile(toCSV(["kode","nama","kategori","lokasi","merk","status","tgl_pm"], db.assets.map(a => [a.code,a.name,a.category,a.location,a.brand,a.status,a.nextPm])), "dhx-kediri-assets.csv", "text/csv;charset=utf-8;"); }
+    function exportWoCSV() { downloadFile(toCSV(["no_wo","tipe","aset","deskripsi","prioritas","teknisi","jadwal","status"], db.workOrders.map(w => [w.no,w.type,w.assetCode,w.desc,w.priority,w.tech,w.date,w.status])), "dhx-kediri-work-orders.csv", "text/csv;charset=utf-8;"); }
+    function exportK3CSV() { downloadFile(toCSV(["no_ptw","tanggal","lokasi","pekerjaan","loto","checklist_k3","pengawas","status"], db.k3Logs.map(k => [k.no,k.date,k.loc,k.job,k.loto,k.checks,k.spv,k.status])), "dhx-kediri-k3-ptw.csv", "text/csv;charset=utf-8;"); }
+    function exportAllJSON() { downloadFile(JSON.stringify(db, null, 2), "dhx-kediri-backup.json", "application/json"); }
+    function importAllJSON(e) {
+      const f = e.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = ev => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (parsed.assets && parsed.workOrders) {
+            db = parsed; saveDB(); renderDashboard(); renderAssets(); renderWo(); renderK3();
+            toast("Backup JSON berhasil dipulihkan.");
+          } else toast("Format JSON tidak valid.");
+        } catch { toast("Gagal membaca file JSON."); }
+      };
+      r.readAsText(f); e.target.value = "";
+    }
+    function resetSampleData() {
+      if (!confirm("Reset semua data ke data sampel awal?")) return;
+      db = JSON.parse(JSON.stringify(SAMPLE_DATA));
+      saveDB(); renderDashboard(); renderAssets(); renderWo(); renderK3();
+      toast("Data sampel dipulihkan.");
+    }
+
+    // --- UPLOAD & AKSES FOTO DOKUMENTASI ---
+    let currentPhotoCtx = { collection: null, id: null };
+
+    function openPhotoModal(collection, id) {
+      currentPhotoCtx = { collection, id };
+      const list = db[collection] || [];
+      const item = list.find(x => x.id === id);
+      if (!item) return;
+      const label = item.no || item.code || id;
+      document.getElementById("photoModalTitle").textContent = "Foto Dokumentasi — " + label;
+      const img = document.getElementById("photoPreviewImg");
+      const empty = document.getElementById("photoEmptyMsg");
+      const delBtn = document.getElementById("btnRemovePhoto");
+      if (item.photo) {
+        img.src = item.photo;
+        img.style.display = "block";
+        empty.style.display = "none";
+        delBtn.style.display = "inline-flex";
+      } else {
+        img.src = "";
+        img.style.display = "none";
+        empty.style.display = "block";
+        delBtn.style.display = "none";
+      }
+      document.getElementById("photoModal").classList.add("open");
+    }
+
+    function triggerPhotoUploadFromModal() {
+      const inp = document.getElementById("photoUploadInput");
+      inp.value = "";
+      inp.click();
+    }
+
+    function compressImageToDataUrl(file, maxWidth, quality, cb) {
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const image = new Image();
+        image.onload = () => {
+          let w = image.width, h = image.height;
+          if (w > maxWidth) {
+            h = Math.round((h * maxWidth) / w);
+            w = maxWidth;
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(image, 0, 0, w, h);
+          cb(canvas.toDataURL("image/jpeg", quality));
+        };
+        image.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function handlePhotoFileSelected(e) {
+      const file = e.target.files[0];
+      if (!file || !currentPhotoCtx.collection) return;
+      compressImageToDataUrl(file, 900, 0.72, dataUrl => {
+        const list = db[currentPhotoCtx.collection] || [];
+        const item = list.find(x => x.id === currentPhotoCtx.id);
+        if (!item) return;
+        item.photo = dataUrl;
+        saveDB();
+        openPhotoModal(currentPhotoCtx.collection, currentPhotoCtx.id);
+        if (currentPhotoCtx.collection === "assets") renderAssets();
+        if (currentPhotoCtx.collection === "pmLogs") renderPm();
+        if (currentPhotoCtx.collection === "workOrders") renderWo();
+        if (currentPhotoCtx.collection === "k3Logs") renderK3();
+        if (sbCfg.url && sbCfg.autoSync) {
+          postToGas({ action: "sync_all", assets: db.assets, pmLogs: db.pmLogs, workOrders: db.workOrders, k3Logs: db.k3Logs });
+        }
+        toast("Foto berhasil diunggah & disimpan!");
+      });
+    }
+
+    function removeCurrentPhoto() {
+      if (!currentPhotoCtx.collection || !confirm("Hapus foto dokumentasi ini?")) return;
+      const list = db[currentPhotoCtx.collection] || [];
+      const item = list.find(x => x.id === currentPhotoCtx.id);
+      if (!item) return;
+      delete item.photo;
+      saveDB();
+      openPhotoModal(currentPhotoCtx.collection, currentPhotoCtx.id);
+      if (currentPhotoCtx.collection === "assets") renderAssets();
+      if (currentPhotoCtx.collection === "pmLogs") renderPm();
+      if (currentPhotoCtx.collection === "workOrders") renderWo();
+      if (currentPhotoCtx.collection === "k3Logs") renderK3();
+      if (sbCfg.url && sbCfg.autoSync) {
+        postToGas({ action: "sync_all", assets: db.assets, pmLogs: db.pmLogs, workOrders: db.workOrders, k3Logs: db.k3Logs });
+      }
+      toast("Foto dihapus.");
+    }
+
+    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+    function esc(s) { return String(s || "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m])); }
+
+    // --- AUTH (LOGIN / LOGOUT) ---
+
+    function getCurrentSession() {
+      try { const raw = safeGet(AUTH_SESSION_KEY); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
+    }
+
+    function applyRoleAccess(sess) {
+      const isAdmin = !!(sess && sess.isAdmin);
+      document.querySelectorAll("nav button[data-tab]").forEach(btn => {
+        const tab = btn.getAttribute("data-tab");
+        if (isAdmin || NON_ADMIN_ALLOWED_TABS.includes(tab)) {
+          btn.style.display = "";
+        } else {
+          btn.style.display = "none";
+        }
+      });
+      const syncPill = document.getElementById("headerSyncPill");
+      const syncBtn = document.getElementById("headerSyncBtn");
+      if (syncPill) syncPill.style.display = isAdmin ? "" : "none";
+      if (syncBtn) syncBtn.style.display = isAdmin ? "" : "none";
+      const btnBulk = document.getElementById("btnBulkAsset");
+      const btnAdd = document.getElementById("btnAddAsset");
+      const btnSwap = document.getElementById("btnSwapAssetFields");
+      const btnDelSel = document.getElementById("btnDeleteSelected");
+      const btnDelAll = document.getElementById("btnDeleteAllFiltered");
+      const btnAddPm = document.getElementById("btnAddPm");
+      const btnAutoPm = document.getElementById("btnAutoPm");
+      if (btnBulk) btnBulk.style.display = isAdmin ? "" : "none";
+      if (btnAdd) btnAdd.style.display = isAdmin ? "" : "none";
+      if (btnSwap) btnSwap.style.display = isAdmin ? "" : "none";
+      if (btnDelSel && !isAdmin) btnDelSel.style.display = "none";
+      if (btnDelAll) btnDelAll.style.display = isAdmin ? "" : "none";
+      if (btnAddPm) btnAddPm.style.display = isAdmin ? "" : "none";
+      if (btnAutoPm) btnAutoPm.style.display = isAdmin ? "" : "none";
+
+      // If non-admin is currently on a restricted tab, redirect to dashboard
+      const activeSec = document.querySelector(".section.active");
+      if (!isAdmin && activeSec) {
+        const activeTab = activeSec.id.replace("tab-", "");
+        if (!NON_ADMIN_ALLOWED_TABS.includes(activeTab)) {
+          switchTab("dashboard");
+        }
+      }
+    }
+
+    function handleAdminShortcut() {
+      try {
+        const h = (window.location.hash || "").toLowerCase();
+        const q = new URLSearchParams(window.location.search || "");
+        if (h === "#admin" || q.get("admin") === "1") {
+          const uEl = document.getElementById("loginUser");
+          if (uEl && !uEl.value) uEl.placeholder = "Username Admin / Tim";
+          const ov = document.getElementById("loginOverlay");
+          if (ov && !getCurrentSession()) ov.classList.remove("hidden");
+        }
+      } catch (e) {}
+    }
+
+    function checkAuth() {
+      const sess = getCurrentSession();
+      const overlay = document.getElementById("loginOverlay");
+      const pill = document.getElementById("activeUserPill");
+      if (sess && sess.user) {
+        overlay.classList.add("hidden");
+        if (pill) pill.textContent = `${sess.name} (${sess.role})`;
+        applyRoleAccess(sess);
+        renderAssets();
+        renderPm();
+        return true;
+      } else {
+        overlay.classList.remove("hidden");
+        if (pill) pill.textContent = "User: -";
+        return false;
+      }
+    }
+
+    function quickFillUser(u, p) {
+      document.getElementById("loginUser").value = u;
+      document.getElementById("loginPass").value = p;
+      document.getElementById("loginErr").classList.remove("show");
+    }
+    function toggleCodeGsBox() {
+      const box = document.getElementById("codeGsBox");
+      if (!box) return;
+      box.style.display = box.style.display === "none" ? "block" : "none";
+      if (box.style.display === "block") box.select();
+    }
+    function applyGasUrlFromQuery() {
+      try {
+        const params = new URLSearchParams(window.location.search || "");
+        const qGas = (params.get("gas") || "").trim();
+        if (qGas && /^https?:\/\//i.test(qGas)) {
+          safeSet(SHARED_GAS_URL_KEY, qGas);
+          gasCfg = { ...gasCfg, url: qGas, autoSync: true, pollSec: 5 };
+          safeSet(GAS_CFG_KEY, JSON.stringify(gasCfg));
+        }
+      } catch (e) {}
+    }
+    function copyShareableGasLink() {
+      const eff = getEffectiveGasUrl(gasCfg);
+      if (!eff) { toast("Simpan URL /exec Google Apps Script terlebih dahulu."); return; }
+      const base = window.location.href.split("?")[0].split("#")[0];
+      const link = `${base}?gas=${encodeURIComponent(eff)}`;
+      const box = document.getElementById("shareLinkBox");
+      const inp = document.getElementById("shareLinkInput");
+      if (box && inp) { box.style.display = "block"; inp.value = link; inp.select(); }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(link).then(() => toast("Link tim berhasil disalin!")).catch(() => toast("Link siap disalin."));
+      } else { toast("Link siap disalin."); }
+    }
+    function showLoginDiag(msg) {
+      var err = document.getElementById("loginErr");
+      if (err) {
+        err.textContent = msg;
+        err.classList.add("show");
+      }
+    }
+
+    function handleLogin(e) {
+      try {
+        if (e && typeof e.preventDefault === "function") e.preventDefault();
+        var uEl = document.getElementById("loginUser");
+        var pEl = document.getElementById("loginPass");
+        var err = document.getElementById("loginErr");
+        var u = (uEl ? uEl.value : "").trim().toLowerCase();
+        var p = pEl ? pEl.value : "";
+        if (!u || !p) {
+          showLoginDiag("Username dan password wajib diisi!");
+          return false;
+        }
+        var found = DEFAULT_USERS.find(function (x) { return x.user === u && x.pass === p; });
+        if (found) {
+          safeSet(AUTH_SESSION_KEY, JSON.stringify({ user: found.user, name: found.name, role: found.role, isAdmin: found.isAdmin }));
+          if (err) err.classList.remove("show");
+          if (pEl) pEl.value = "";
+          checkAuth();
+          toast("Selamat datang, " + found.name + "!");
+        } else {
+          showLoginDiag("Username atau password salah!");
+        }
+      } catch (ex) {
+        showLoginDiag("Error saat login: " + (ex && ex.message ? ex.message : String(ex)));
+      }
+      return false;
+    }
+
+    function handleLogout() {
+      if (!confirm("Keluar (Logout) dari DHX Kediri CMMS?")) return;
+      safeDel(AUTH_SESSION_KEY);
+      document.getElementById("loginUser").value = "";
+      document.getElementById("loginPass").value = "";
+      checkAuth();
+      toast("Anda telah logout.");
+    }
+
+    window.addEventListener("error", function (ev) {
+      var ov = document.getElementById("loginOverlay");
+      if (ov && !getCurrentSession()) ov.classList.remove("hidden");
+      showLoginDiag("JS Error: " + (ev && ev.message ? ev.message : "unknown"));
+    });
+
+    try {
+      handleAdminShortcut();
+      checkAuth();
+      updateSyncIndicator();
+      renderDashboard();
+    } catch (bootErr) {
+      var ov = document.getElementById("loginOverlay");
+      if (ov) ov.classList.remove("hidden");
+      showLoginDiag("Error saat memuat: " + (bootErr && bootErr.message ? bootErr.message : String(bootErr)));
+    }
+    document.addEventListener("visibilitychange", () => {
+      try {
+        // Auto-pull saat visibilitychange dinonaktifkan.
+      } catch (e) {}
+    });
+  </script>
+
+
+  <script>
+    // =========================================================================
+    // DHX KEDIRI CMMS v3.0 — SUPABASE 2-WAY AUTO-SYNC + OFFLINE QUEUE
+    // Menggunakan REST API native (tanpa wajib CDN) agar tidak pernah blank
+    // saat dibuka di HP dengan sinyal lemah atau viewer terbatas.
+    // =========================================================================
+    const SB_CFG_KEY = "dhx_kediri_sb_cfg_v3";
+    const SB_QUEUE_KEY = "dhx_kediri_sb_queue_v3";
+    const DEFAULT_SB_URL = "https://rrlsxdutowntzdgmtmdu.supabase.co";
+    const DEFAULT_SB_KEY = "sb_publishable_6IxlrwCjBJ6vFzLs_AuQLw_r9-5e2r-";
+
+    let sbCfg = loadSbCfg();
+    let sbQueue = loadSbQueue();
+    let sbLastSyncAt = null;
+    let sbPollTimer = null;
+    let sbSyncBusy = false;
+
+    function loadSbCfg() {
+      let base = { url: DEFAULT_SB_URL, key: DEFAULT_SB_KEY, autoSync: true };
+      try {
+        const raw = safeGet(SB_CFG_KEY);
+        if (raw) {
+          const p = JSON.parse(raw);
+          if (p.url) base.url = p.url;
+          if (p.key) base.key = p.key;
+          if (typeof p.autoSync === "boolean") base.autoSync = p.autoSync;
+        }
+      } catch (e) {}
+      return base;
+    }
+
+    function saveSbCfg() {
+      safeSet(SB_CFG_KEY, JSON.stringify(sbCfg));
+    }
+
+    function loadSbQueue() {
+      try {
+        const raw = safeGet(SB_QUEUE_KEY);
+        if (raw) {
+          const p = JSON.parse(raw);
+          if (Array.isArray(p)) return p;
+        }
+      } catch (e) {}
+      return [];
+    }
+
+    function saveSbQueue() {
+      safeSet(SB_QUEUE_KEY, JSON.stringify(sbQueue));
+      const qEl = document.getElementById("sbQueueCount");
+      if (qEl) qEl.textContent = String(sbQueue.length);
+    }
+
+    function sbHeaders(extra) {
+      return Object.assign({
+        "Content-Type": "application/json",
+        "apikey": sbCfg.key,
+        "Authorization": "Bearer " + sbCfg.key
+      }, extra || {});
+    }
+
+    function setCloudStatus(online, text, diagMsg) {
+      const dot = document.getElementById("syncDot");
+      const txt = document.getElementById("syncText");
+      if (dot) {
+        dot.classList.toggle("online", !!online);
+        dot.style.background = online ? "#22c55e" : "#f59e0b";
+      }
+      if (txt) txt.textContent = text;
+      const diag = document.getElementById("sbDiagStatus");
+      if (diag && diagMsg) diag.textContent = diagMsg;
+      const ls = document.getElementById("sbLastSync");
+      if (ls && sbLastSyncAt) ls.textContent = sbLastSyncAt;
+      const qEl = document.getElementById("sbQueueCount");
+      if (qEl) qEl.textContent = String(sbQueue.length);
+    }
+
+    // Override updateSyncIndicator agar header selalu menampilkan status Supabase
+    updateSyncIndicator = function () {
+      const uEl = document.getElementById("sbUrlInput");
+      const kEl = document.getElementById("sbKeyInput");
+      const aEl = document.getElementById("sbAutoSync");
+      if (uEl) uEl.value = sbCfg.url || "";
+      if (kEl) kEl.value = sbCfg.key || "";
+      if (aEl) aEl.checked = sbCfg.autoSync !== false;
+      const qEl = document.getElementById("sbQueueCount");
+      if (qEl) qEl.textContent = String(sbQueue.length);
+      if (sbCfg.url && sbCfg.key) {
+        if (sbQueue.length > 0) setCloudStatus(false, "Cloud: Antrean (" + sbQueue.length + ")");
+        else setCloudStatus(!!sbLastSyncAt, sbLastSyncAt ? "Cloud: Tersinkron" : "Cloud: Siap");
+      } else {
+        setCloudStatus(false, "Cloud: Belum Diatur");
+      }
+    };
+
+    function saveSupabaseSettings() {
+      const url = (document.getElementById("sbUrlInput").value || "").trim().replace(/\/+$/, "");
+      const key = (document.getElementById("sbKeyInput").value || "").trim();
+      const autoSync = document.getElementById("sbAutoSync").checked;
+      sbCfg = { url, key, autoSync };
+      saveSbCfg();
+      updateSyncIndicator();
+      if (autoSync) startSupabaseAutoSync();
+      else stopSupabaseAutoSync();
+      toast("Pengaturan Supabase disimpan!");
+      if (url && key) pullFromSupabase(true);
+    }
+
+    function toggleKeyVisibility() {
+      const el = document.getElementById("sbKeyInput");
+      if (el) el.type = el.type === "password" ? "text" : "password";
+    }
+
+    // Mapping helpers (support snake_case & camelCase safely)
+    function mapAssetToRemote(a) {
+      return {
+        id: String(a.id),
+        code: String(a.code || "AST-000"),
+        name: String(a.name || "Aset MEP"),
+        category: String(a.category || "HVAC"),
+        location: String(a.location || "-"),
+        brand: String(a.brand || ""),
+        status: String(a.status || "Aktif"),
+        next_pm: a.nextPm || null
+      };
+    }
+
+    function mapAssetFromRemote(r) {
+      return {
+        id: String(r.id),
+        code: String(r.code || r.asset_code || ""),
+        name: String(r.name || r.asset_name || ""),
+        category: String(r.category || r.sub_discipline || "HVAC"),
+        location: String(r.location || "-"),
+        brand: String(r.brand || r.spec || ""),
+        status: String(r.status || "Aktif"),
+        nextPm: r.next_pm || r.nextPm || ""
+      };
+    }
+
+    function mapPmToRemote(p) {
+      const code = String(p.assetCode || p.no || "PM-AUTO");
+      const today = new Date().toISOString().slice(0, 10);
+      const pmDt = p.date || today;
+      const nextDt = p.nextDate || addPeriod(pmDt, p.freq || "Bulanan") || today;
+      return {
+        id: String(p.id),
+        no: code,
+        no_pm: String(p.no || code),
+        asset_code: code,
+        date: pmDt,
+        pm_date: pmDt,
+        freq: String(p.freq || "Bulanan"),
+        next_date: nextDt,
+        items: String(p.items || ""),
+        tech: String(p.tech || "Auto-Schedule"),
+        status: String(p.status || "Terjadwal"),
+        notes: String(p.notes || ""),
+        updated_at: Date.now()
+      };
+    }
+
+    function mapPmFromRemote(r) {
+      return {
+        id: String(r.id),
+        no: String(r.no_pm || r.no || ""),
+        assetCode: String(r.asset_code || r.assetCode || ""),
+        date: r.pm_date || r.date || "",
+        freq: String(r.freq || r.frequency || "Bulanan"),
+        nextDate: r.next_date || r.nextDate || "",
+        items: String(r.items || ""),
+        tech: String(r.tech || r.technician || ""),
+        status: String(r.status || "Terjadwal"),
+        notes: String(r.notes || ""),
+        updatedAt: typeof r.updated_at === "number" ? r.updated_at : (Number(r.updated_at) || (r.updated_at ? Date.parse(r.updated_at) : 0) || Number(r.updatedAt) || 0)
+      };
+    }
+
+    function mapWoToRemote(w) {
+      return {
+        id: String(w.id),
+        no_wo: String(w.no || ""),
+        wo_type: String(w.type || "Corrective"),
+        asset_code: String(w.assetCode || ""),
+        description: String(w.desc || ""),
+        priority: String(w.priority || "Medium"),
+        tech: String(w.tech || ""),
+        schedule_date: w.date || null,
+        status: String(w.status || "Open")
+      };
+    }
+
+    function mapWoFromRemote(r) {
+      return {
+        id: String(r.id),
+        no: String(r.no_wo || r.no || ""),
+        type: String(r.wo_type || r.type || "Corrective"),
+        assetCode: String(r.asset_code || r.assetCode || ""),
+        desc: String(r.description || r.desc || ""),
+        priority: String(r.priority || "Medium"),
+        tech: String(r.tech || ""),
+        date: r.schedule_date || r.date || "",
+        status: String(r.status || "Open")
+      };
+    }
+
+    async function sbFetchJson(path, options) {
+      const url = sbCfg.url.replace(/\/+$/, "") + path;
+      const res = await fetch(url, options);
+      if (!res.ok) {
+        let detail = "";
+        try { detail = await res.text(); } catch (e) {}
+        throw new Error("HTTP " + res.status + (detail ? " — " + detail.slice(0, 120) : ""));
+      }
+      const text = await res.text();
+      return text ? JSON.parse(text) : null;
+    }
+
+    const sbMissingCols = {};
+    async function upsertTable(table, rows) {
+      if (!rows || !rows.length) return true;
+      const skip = sbMissingCols[table] || new Set();
+      sbMissingCols[table] = skip;
+      let payload = rows.map(r => {
+        const copy = Object.assign({}, r);
+        skip.forEach(c => delete copy[c]);
+        return copy;
+      });
+      for (let attempt = 0; attempt < 12; attempt++) {
+        try {
+          await sbFetchJson("/rest/v1/" + table + "?on_conflict=id", {
+            method: "POST",
+            headers: sbHeaders({ "Prefer": "resolution=merge-duplicates,return=minimal" }),
+            body: JSON.stringify(payload)
+          });
+          return true;
+        } catch (err) {
+          const msg = String(err && err.message || "");
+          const m = msg.match(/Could not find the '([^']+)' column/);
+          if (m && m[1]) {
+            skip.add(m[1]);
+            payload = payload.map(r => {
+              const copy = Object.assign({}, r);
+              delete copy[m[1]];
+              return copy;
+            });
+            continue;
+          }
+          throw err;
+        }
+      }
+      throw new Error("Terlalu banyak kolom tidak cocok pada tabel " + table);
+    }
+
+    // =========================================================================
+    // DHX KEDIRI CMMS v3.0 — JS BRIDGE: SUPABASE -> GOOGLE APPS SCRIPT MIRROR
+    // Mengirim snapshot v3.0 satu arah ke GAS (/exec) SETELAH simpan Supabase.
+    // =========================================================================
+    const DHX_GAS_BRIDGE_CFG_KEY = "dhx_v3_gas_bridge_cfg";
+    const DHX_GAS_BRIDGE_QUEUE_KEY = "dhx_v3_gas_bridge_queue";
+    const DHX_DEFAULT_GAS_URL = ""; // Opsional: isi 'https://script.google.com/macros/s/.../exec'
+
+    let dhxGasDebounceTimer = null;
+    let dhxGasFlushing = false;
+
+    function getDhxGasBridgeCfg() {
+      let base = { url: DHX_DEFAULT_GAS_URL, enabled: true };
+      try {
+        const raw = safeGet(DHX_GAS_BRIDGE_CFG_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object") {
+            if (typeof parsed.url === "string") base.url = parsed.url.trim();
+            if (typeof parsed.enabled === "boolean") base.enabled = parsed.enabled;
+          }
+        }
+      } catch (e) {}
+      if (!base.url) {
+        try {
+          const legacy = getEffectiveGasUrl(gasCfg);
+          if (legacy) base.url = legacy;
+        } catch (e) {}
+      }
+      return base;
+    }
+
+    function getDhxGasUrl() {
+      const cfg = getDhxGasBridgeCfg();
+      return (cfg.enabled !== false && cfg.url) ? String(cfg.url).trim() : "";
+    }
+
+    function setDhxGasBridgeConfig(url, enabled = true) {
+      const cleanUrl = String(url || "").trim();
+      safeSet(DHX_GAS_BRIDGE_CFG_KEY, JSON.stringify({ url: cleanUrl, enabled: Boolean(enabled) }));
+      if (cleanUrl) {
+        safeSet(SHARED_GAS_URL_KEY, cleanUrl);
+        gasCfg = { ...gasCfg, url: cleanUrl };
+      }
+      updateGasBridgeUI();
+    }
+
+    function updateGasBridgeUI(statusText) {
+      const cfg = getDhxGasBridgeCfg();
+      const urlInp = document.getElementById("gasBridgeUrlInput");
+      const chkInp = document.getElementById("gasBridgeEnabled");
+      const stEl = document.getElementById("gasBridgeStatus");
+      if (urlInp && !urlInp.matches(":focus")) urlInp.value = cfg.url || "";
+      if (chkInp) chkInp.checked = cfg.enabled !== false;
+      if (stEl) {
+        if (statusText) stEl.textContent = statusText;
+        else if (!cfg.url) stEl.textContent = "Belum diatur (isi URL /exec GAS jika ingin mirror ke Sheets)";
+        else if (cfg.enabled === false) stEl.textContent = "Nonaktif";
+        else stEl.textContent = "Aktif — siap mengirim snapshot setelah simpan Supabase";
+      }
+    }
+
+    function saveGasBridgeSettings() {
+      const url = (document.getElementById("gasBridgeUrlInput").value || "").trim();
+      const enabled = document.getElementById("gasBridgeEnabled").checked;
+      setDhxGasBridgeConfig(url, enabled);
+      toast(url ? "Pengaturan bridge GAS disimpan!" : "URL bridge GAS dikosongkan.");
+    }
+
+    function buildDhxSnapshotPayload(trigger = "supabase_save") {
+      const sess = (typeof getCurrentSession === "function" ? getCurrentSession() : null) || {};
+      const actorName = sess.name || "Admin";
+      const actorRole = sess.role || "Admin";
+      const safeDb = (typeof db !== "undefined" && db) ? db : {};
+
+      return {
+        action: "sync_all",
+        source: "dhx_kediri_cmms_v3",
+        trigger,
+        synced_at: new Date().toISOString(),
+        actor: `${actorName} (${actorRole})`,
+        assets: Array.isArray(safeDb.assets) ? safeDb.assets : [],
+        pmLogs: Array.isArray(safeDb.pmLogs) ? safeDb.pmLogs : [],
+        workOrders: Array.isArray(safeDb.workOrders) ? safeDb.workOrders : [],
+        k3Logs: Array.isArray(safeDb.k3Logs) ? safeDb.k3Logs : []
+      };
+    }
+
+    function queueDhxGasSnapshot(payload) {
+      try {
+        // Simpan snapshot terbaru saja agar antrean tidak menumpuk
+        safeSet(DHX_GAS_BRIDGE_QUEUE_KEY, JSON.stringify(payload));
+      } catch (e) {}
+    }
+
+    async function postDhxGasSnapshot(payload) {
+      const url = getDhxGasUrl();
+      if (!url) return false;
+      await fetch(url, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      });
+      return true;
+    }
+
+    async function flushDhxGasQueue() {
+      if (dhxGasFlushing) return;
+      const url = getDhxGasUrl();
+      if (!url) return;
+
+      let pending = null;
+      try {
+        const raw = safeGet(DHX_GAS_BRIDGE_QUEUE_KEY);
+        if (raw) pending = JSON.parse(raw);
+      } catch (e) {}
+      if (!pending) return;
+
+      dhxGasFlushing = true;
+      try {
+        await postDhxGasSnapshot(pending);
+        safeDel(DHX_GAS_BRIDGE_QUEUE_KEY);
+        const ts = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        updateGasBridgeUI("Snapshot terkirim ke GAS (" + ts + ", trigger: " + (pending.trigger || "auto") + ")");
+      } catch (err) {
+        updateGasBridgeUI("Tertahan di antrean offline: " + (err.message || err));
+      } finally {
+        dhxGasFlushing = false;
+      }
+    }
+
+    // Panggil HANYA setelah upsert/update Supabase sukses
+    function syncSupabaseSnapshotToGas(trigger = "supabase_save", delayMs = 500) {
+      if (!getDhxGasUrl()) {
+        if (trigger === "manual_test") toast("Isi URL /exec Google Apps Script dulu.");
+        return;
+      }
+      const payload = buildDhxSnapshotPayload(trigger);
+      queueDhxGasSnapshot(payload);
+      clearTimeout(dhxGasDebounceTimer);
+      if (delayMs <= 0) {
+        flushDhxGasQueue();
+        if (trigger === "manual_test") toast("Snapshot dikirim ke Google Apps Script!");
+      } else {
+        dhxGasDebounceTimer = setTimeout(() => { flushDhxGasQueue(); }, delayMs);
+      }
+    }
+
+    async function pullFromSupabase(showToastMsg) {
+      if (!sbCfg.url || !sbCfg.key) {
+        if (showToastMsg) toast("Isi URL & Key Supabase dulu di tab Koneksi Cloud.");
+        return false;
+      }
+      if (sbSyncBusy) return false;
+      sbSyncBusy = true;
+      try {
+        // Flush pending offline queue first so local changes aren't overwritten
+        if (sbQueue.length > 0) {
+          await syncAllToSupabase(false);
+        }
+        const [assetsRes, pmRes, woRes] = await Promise.allSettled([
+          sbFetchJson("/rest/v1/cmms_assets?select=*", { method: "GET", headers: sbHeaders(), cache: "no-store" }),
+          sbFetchJson("/rest/v1/cmms_pm_logs?select=*", { method: "GET", headers: sbHeaders(), cache: "no-store" }),
+          sbFetchJson("/rest/v1/cmms_work_orders?select=*", { method: "GET", headers: sbHeaders(), cache: "no-store" })
+        ]);
+
+        let updated = false;
+        let errs = [];
+
+        if (assetsRes.status === "fulfilled" && Array.isArray(assetsRes.value) && assetsRes.value.length > 0) {
+          const remoteAssets = assetsRes.value.map(mapAssetFromRemote);
+          const photoMap = new Map((db.assets || []).filter(x => x.photo).map(x => [String(x.id), x.photo]));
+          db.assets = remoteAssets.map(a => photoMap.has(a.id) ? { ...a, photo: photoMap.get(a.id) } : a);
+          updated = true;
+        } else if (assetsRes.status === "rejected") {
+          errs.push("cmms_assets: " + assetsRes.reason.message);
+        }
+
+        if (pmRes.status === "fulfilled" && Array.isArray(pmRes.value) && pmRes.value.length > 0) {
+          const remotePm = pmRes.value.map(mapPmFromRemote);
+          const photoMap = new Map((db.pmLogs || []).filter(x => x.photo).map(x => [String(x.id), x.photo]));
+          db.pmLogs = remotePm.map(p => photoMap.has(p.id) ? { ...p, photo: photoMap.get(p.id) } : p);
+          updated = true;
+        } else if (pmRes.status === "rejected") {
+          errs.push("cmms_pm_logs: " + pmRes.reason.message);
+        }
+
+        if (woRes.status === "fulfilled" && Array.isArray(woRes.value) && woRes.value.length > 0) {
+          const remoteWo = woRes.value.map(mapWoFromRemote);
+          const photoMap = new Map((db.workOrders || []).filter(x => x.photo).map(x => [String(x.id), x.photo]));
+          db.workOrders = remoteWo.map(w => photoMap.has(w.id) ? { ...w, photo: photoMap.get(w.id) } : w);
+          updated = true;
+        } else if (woRes.status === "rejected") {
+          errs.push("cmms_work_orders: " + woRes.reason.message);
+        }
+
+        if (errs.length === 3) {
+          throw new Error(errs.join(" | "));
+        }
+
+        sbLastSyncAt = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        if (updated) {
+          saveDB();
+          renderDashboard();
+          renderAssets();
+          renderPm();
+          renderWo();
+        }
+        setCloudStatus(true, "Cloud: Tersinkron", errs.length ? "Terhubung (catatan: " + errs.join("; ") + ")" : "Terhubung & tersinkronisasi (" + sbLastSyncAt + ")");
+        if (showToastMsg) toast(updated ? "Data terbaru dari Supabase berhasil ditarik!" : "Terhubung ke Supabase (belum ada data baru di tabel cloud).");
+        return true;
+      } catch (err) {
+        setCloudStatus(false, "Cloud: Offline", "Gagal tarik data: " + (err.message || err));
+        if (showToastMsg) toast("Gagal tarik dari Supabase: " + (err.message || "Periksa koneksi/RLS"));
+        return false;
+      } finally {
+        sbSyncBusy = false;
+      }
+    }
+
+    async function syncAllToSupabase(showToastMsg) {
+      if (!sbCfg.url || !sbCfg.key) {
+        if (showToastMsg) toast("Isi URL & Key Supabase dulu di tab Koneksi Cloud.");
+        return false;
+      }
+      try {
+        const results = await Promise.allSettled([
+          upsertTable("cmms_assets", (db.assets || []).map(mapAssetToRemote)),
+          upsertTable("cmms_pm_logs", (db.pmLogs || []).map(mapPmToRemote)),
+          upsertTable("cmms_work_orders", (db.workOrders || []).map(mapWoToRemote))
+        ]);
+        const failed = results.filter(r => r.status === "rejected");
+        if (failed.length) {
+          throw new Error(failed.map(f => f.reason && f.reason.message ? f.reason.message : String(f.reason)).join(" | "));
+        }
+        sbQueue = [];
+        saveSbQueue();
+        sbLastSyncAt = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        setCloudStatus(true, "Cloud: Tersinkron", "Semua data berhasil dikirim (" + sbLastSyncAt + ")");
+        // Bridge satu arah: kirim snapshot ke Google Apps Script SETELAH simpan Supabase berhasil
+        syncSupabaseSnapshotToGas("sync_all_supabase", 500);
+        if (showToastMsg) toast("Semua data berhasil disinkronkan ke Supabase!");
+        return true;
+      } catch (err) {
+        setCloudStatus(false, "Cloud: Antrean (" + sbQueue.length + ")", "Gagal kirim ke cloud: " + (err.message || err));
+        if (showToastMsg) toast("Gagal kirim ke Supabase (tersimpan di antrean offline): " + (err.message || ""));
+        return false;
+      }
+    }
+
+    // Override postToGas() agar SEMUA fungsi lama otomatis sinkron ke Supabase + mirror ke GAS
+    postToGas = async function (payload) {
+      if (!sbCfg.url || !sbCfg.key) return false;
+      try {
+        if (payload && payload.action === "bulk_assets" && Array.isArray(payload.assets)) {
+          await upsertTable("cmms_assets", payload.assets.map(mapAssetToRemote));
+          syncSupabaseSnapshotToGas("bulk_assets", 800);
+        } else {
+          await syncAllToSupabase(false);
+        }
+        return true;
+      } catch (err) {
+        sbQueue.push({ at: Date.now(), action: (payload && payload.action) || "sync" });
+        saveSbQueue();
+        setCloudStatus(false, "Cloud: Antrean (" + sbQueue.length + ")", "Tersimpan di antrean offline: " + (err.message || ""));
+        return false;
+      }
+    };
+
+    pullFromGas = pullFromSupabase;
+    syncAllToGas = function () { return syncAllToSupabase(true); };
+
+    function startSupabaseAutoSync() {
+      stopSupabaseAutoSync();
+      if (!sbCfg.url || !sbCfg.key || sbCfg.autoSync === false) return;
+      sbPollTimer = setInterval(() => {
+        if (!document.hidden && getCurrentSession()) {
+          pullFromSupabase(false);
+        }
+      }, 5000);
+    }
+
+    function stopSupabaseAutoSync() {
+      if (sbPollTimer) {
+        clearInterval(sbPollTimer);
+        sbPollTimer = null;
+      }
+    }
+
+    // Boot auto-sync cleanly (no external CDN required!)
+    updateSyncIndicator();
+    updateGasBridgeUI();
+    flushDhxGasQueue();
+    if (sbCfg.url && sbCfg.key) {
+      pullFromSupabase(false);
+      startSupabaseAutoSync();
+    }
+    window.addEventListener("online", () => {
+      flushDhxGasQueue();
+      if (sbCfg.autoSync !== false) pullFromSupabase(false);
+    });
+  </script>
+
+</body>
+</html>
