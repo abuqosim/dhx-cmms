@@ -356,6 +356,16 @@
     <!-- DASHBOARD -->
     <section id="tab-dashboard" class="section active">
       <div class="grid-cards" id="dashStats"></div>
+      <div class="two-col" style="margin-bottom:14px;">
+        <div class="card">
+          <h3>Grafik Status Kesiapan Aset MEP</h3>
+          <div id="assetStatusChart" style="display:flex; flex-wrap:wrap; align-items:center; gap:16px; min-height:170px;"></div>
+        </div>
+        <div class="card">
+          <h3>Grafik Progres PM &amp; Work Order</h3>
+          <div id="pmWoChart" style="min-height:170px;"></div>
+        </div>
+      </div>
       <div class="two-col">
         <div class="card">
           <h3>Distribusi Aset per Kategori MEP</h3>
@@ -1141,6 +1151,8 @@
         <div class="bar-row"><div class="bar-label"><span>${k}</span><strong>${v}</strong></div><div class="bar-bg"><div class="bar-fill" style="width:${Math.round((v/max)*100)}%"></div></div></div>
       `).join("") || "<p style='color:var(--muted)'>Belum ada aset.</p>";
 
+      renderDashboardCharts();
+
       const opens = db.workOrders.filter(w => w.status !== "Done").slice(0, 5);
       document.getElementById("openWoList").innerHTML = opens.length ? opens.map(w => `
         <div style="padding:8px 0; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; gap:8px;">
@@ -1148,6 +1160,91 @@
           <span class="badge ${statusBadge(w.status)}">${w.status}</span>
         </div>
       `).join("") : "<p style='color:var(--muted)'>Tidak ada Work Order terbuka.</p>";
+    }
+
+    function renderDashboardCharts() {
+      // 1. Donut Chart: Status Aset
+      const statusDefs = [
+        { key: "Aktif", color: "#15803d" },
+        { key: "Standby", color: "#2563eb" },
+        { key: "Maintenance", color: "#d97706" },
+        { key: "Rusak", color: "#dc2626" }
+      ];
+      const assets = db.assets || [];
+      const totalA = assets.length;
+      const radius = 52;
+      const circ = 2 * Math.PI * radius;
+      let offset = 0;
+
+      const slices = statusDefs.map(d => {
+        const count = assets.filter(a => a.status === d.key).length;
+        const pct = totalA ? Math.round((count / totalA) * 100) : 0;
+        const len = totalA ? (count / totalA) * circ : 0;
+        const seg = count > 0
+          ? `<circle cx="70" cy="70" r="${radius}" fill="none" stroke="${d.color}" stroke-width="18" stroke-dasharray="${len.toFixed(1)} ${circ.toFixed(1)}" stroke-dashoffset="${(-offset).toFixed(1)}" transform="rotate(-90 70 70)" />`
+          : "";
+        offset += len;
+        return { ...d, count, pct, seg };
+      });
+
+      const donutSvg = `
+        <svg width="140" height="140" viewBox="0 0 140 140" style="flex-shrink:0;">
+          <circle cx="70" cy="70" r="${radius}" fill="none" stroke="#e2e8f0" stroke-width="18" />
+          ${slices.map(s => s.seg).join("")}
+          <text x="70" y="66" text-anchor="middle" font-size="22" font-weight="800" fill="#0f172a">${totalA}</text>
+          <text x="70" y="84" text-anchor="middle" font-size="11" font-weight="600" fill="#64748b">Aset</text>
+        </svg>
+      `;
+
+      const legendHtml = `
+        <div style="flex:1; min-width:150px; display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          ${slices.map(s => `
+            <div style="background:#f8fafc; border:1px solid var(--border); border-radius:8px; padding:8px 10px;">
+              <div style="display:flex; align-items:center; gap:6px; font-size:12px; color:#334155; font-weight:600;">
+                <span style="width:9px; height:9px; border-radius:50%; background:${s.color}; display:inline-block;"></span>
+                ${s.key}
+              </div>
+              <div style="font-size:16px; font-weight:800; color:#0f172a; margin-top:2px;">${s.count} <span style="font-size:11px; color:var(--muted); font-weight:600;">(${s.pct}%)</span></div>
+            </div>
+          `).join("")}
+        </div>
+      `;
+      const assetChartEl = document.getElementById("assetStatusChart");
+      if (assetChartEl) assetChartEl.innerHTML = donutSvg + legendHtml;
+
+      // 2. Bar Chart: PM & Work Order
+      const pms = db.pmLogs || [];
+      const wos = db.workOrders || [];
+      const pmSelesai = pms.filter(p => computeActualPmStatus(p.nextDate, p.status) === "Selesai").length;
+      const pmTerjadwal = pms.filter(p => computeActualPmStatus(p.nextDate, p.status) === "Terjadwal").length;
+      const pmOverdue = pms.filter(p => computeActualPmStatus(p.nextDate, p.status) === "Overdue").length;
+
+      const woOpen = wos.filter(w => w.status === "Open").length;
+      const woProg = wos.filter(w => w.status === "In Progress").length;
+      const woDone = wos.filter(w => w.status === "Done").length;
+
+      const bars = [
+        { label: "PM Selesai", val: pmSelesai, color: "#15803d" },
+        { label: "PM Terjadwal", val: pmTerjadwal, color: "#0f766e" },
+        { label: "PM Overdue", val: pmOverdue, color: "#dc2626" },
+        { label: "WO Open", val: woOpen, color: "#d97706" },
+        { label: "WO In Progress", val: woProg, color: "#2563eb" },
+        { label: "WO Done", val: woDone, color: "#16a34a" }
+      ];
+      const maxBar = Math.max(1, ...bars.map(b => b.val));
+
+      const pmWoEl = document.getElementById("pmWoChart");
+      if (pmWoEl) {
+        pmWoEl.innerHTML = bars.map(b => {
+          const pct = Math.round((b.val / maxBar) * 100);
+          return `
+            <div class="bar-row">
+              <div class="bar-label"><span>${b.label}</span><strong>${b.val}</strong></div>
+              <div class="bar-bg"><div class="bar-fill" style="width:${pct}%; background:${b.color};"></div></div>
+            </div>
+          `;
+        }).join("");
+      }
     }
 
     function syncCategoryOptions() {
